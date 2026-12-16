@@ -1,0 +1,5 @@
+jsonschema==4.26.0   # validasi kontrak JSON masuk/keluar LLM
+pytest==9.2.0        # tes
+PyYAML==6.0.5        # membaca config dan kamus metrik
+rich==15.0.0         # log per tahap di terminal
+openai==3.69.1       # klien resmi untuk endpoint kompatibel OpenAI

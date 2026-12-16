@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task", "rules", "question", "placeholders", "metrics", "dimensions", "output_schema"],
+  "properties": {
+    "task": {"type": "string"},
+    "rules": {"type": "array", "items": {"type": "string"}},
+    "question": {"type": "string", "minLength": 1, "maxLength": 600},
+    "placeholders": {"type": "array", "items": {"type": "string", "pattern": "^\\{[a-z]+_[0-9]+\\}$"}},
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "nama", "sinonim", "deskripsi", "dimensi_berlaku", "grain_waktu"],
+        "properties": {
+          "id": {"type": "string"},
+          "nama": {"type": "string"},
+          "sinonim": {"type": "array", "items": {"type": "string"}},
+          "deskripsi": {"type": "string"},
+          "dimensi_berlaku": {"type": "array", "items": {"type": "string"}},
+          "grain_waktu": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "nama", "sinonim", "deskripsi"],
+        "properties": {
+          "id": {"type": "string"},
+          "nama": {"type": "string"},
+          "sinonim": {"type": "array", "items": {"type": "string"}},
+          "deskripsi": {"type": "string"}
+        }
+      }
+    },
+    "output_schema": {"type": "object"}
+  }
+}

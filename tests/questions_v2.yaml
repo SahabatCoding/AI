@@ -1,0 +1,64 @@
+# Soal tambahan v2. Angka kunci dihitung dari `sql` tulisan tangan, sama seperti questions_30.yaml.
+#
+# harapan: klarifikasi  = sistem harus bertanya balik; `pilih` berisi kunci untuk tiap pilihan.
+# ulang_memory: true    = ditanya dua kali; yang kedua harus dari memory, tanpa LLM, dengan angka sama.
+# grafik                = tipe grafik yang harus terpilih; jumlah titiknya dicek sama dengan tabel
+# grup                  = grup user (bawaan: manajemen)
+
+- {nomor: 31, jenis: klarifikasi, harapan: klarifikasi, metrik: jml_pinjaman_baru,
+   tanya: "Berapa pinjaman baru cabang Melati dari Juli 2026?",
+   pilih: {hanya: "SELECT COUNT(DISTINCT no_pinjaman) FROM fact_pinjaman_harian WHERE cabang_kode='C01' AND tgl_pencairan LIKE '2026-07%'",
+           sampai_acuan: "SELECT COUNT(DISTINCT no_pinjaman) FROM fact_pinjaman_harian WHERE cabang_kode='C01' AND tgl_pencairan BETWEEN '2026-07-01' AND '2026-12-31'"}}
+- {nomor: 32, jenis: klarifikasi, harapan: klarifikasi, metrik: outstanding_pinjaman,
+   tanya: "Outstanding per wilayah sejak Oktober 2026",
+   pilih: {hanya: "SELECT wilayah_nama, SUM(nilai_os) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl='2026-10-31' GROUP BY 1",
+           sampai_acuan: "SELECT wilayah_nama, SUM(nilai_os) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl='2026-12-31' GROUP BY 1"}}
+- {nomor: 33, jenis: klarifikasi, harapan: klarifikasi, metrik: outstanding_pinjaman,
+   tanya: "Outstanding dan jumlah agunan cabang Kenanga Mei 2026",
+   pilih: {outstanding_pinjaman: "SELECT SUM(nilai_os) FROM fact_pinjaman_harian WHERE cabang_kode='C02' AND tgl='2026-05-31'",
+           jml_barang_jaminan: "SELECT SUM(qty_bj) FROM fact_pinjaman_harian WHERE cabang_kode='C02' AND tgl='2026-05-31'"}}
+- {nomor: 34, jenis: klarifikasi, harapan: klarifikasi, metrik: jml_pinjaman_aktif,
+   tanya: "Berapa pinjaman di wilayah Timur Juni 2026?",
+   pilih: {jml_pinjaman_aktif: "SELECT COUNT(*) FROM fact_pinjaman_harian WHERE cabang_kode IN (SELECT cabang_kode FROM dim_cabang WHERE wilayah_nama='Timur') AND tgl='2026-06-30'",
+           outstanding_pinjaman: "SELECT SUM(nilai_os) FROM fact_pinjaman_harian WHERE cabang_kode IN (SELECT cabang_kode FROM dim_cabang WHERE wilayah_nama='Timur') AND tgl='2026-06-30'"}}
+- {nomor: 35, jenis: klarifikasi, harapan: klarifikasi, metrik: rata_hari_tunggakan,
+   tanya: "Rata-rata tunggakan cabang Dahlia sepanjang kuartal 3 2026",
+   pilih: {akhir: "SELECT AVG(dpd) FROM fact_pinjaman_harian WHERE cabang_kode='C06' AND tgl='2026-09-30'",
+           rinci: "SELECT substr(tgl,1,7), AVG(dpd) FROM fact_pinjaman_harian WHERE cabang_kode='C06' AND tgl IN ('2026-07-31','2026-08-31','2026-09-30') GROUP BY 1"}}
+
+- {nomor: 36, jenis: tanpa_periode, harapan: ok, metrik: outstanding_pinjaman,
+   tanya: "Outstanding cabang Melati",
+   sql: "SELECT SUM(nilai_os) FROM fact_pinjaman_harian WHERE cabang_kode='C01' AND tgl='2026-12-31'"}
+- {nomor: 37, jenis: definisi, harapan: ok, metrik: rata_hari_tunggakan,
+   tanya: "Berapa rata-rata tunggakan tiap cabang di 2026",
+   sql: "SELECT nama_cabang, AVG(dpd) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl='2026-12-31' GROUP BY 1"}
+- {nomor: 38, jenis: definisi, harapan: ok, metrik: jml_pinjaman_baru,
+   tanya: "Pinjaman baru per wilayah sejak Juli 2026 sampai sekarang",
+   sql: "SELECT wilayah_nama, COUNT(DISTINCT no_pinjaman) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl_pencairan BETWEEN '2026-07-01' AND '2026-12-31' GROUP BY 1"}
+
+- {nomor: 39, jenis: hak_akses, harapan: ok, metrik: rata_outstanding, grup: keuangan,
+   tanya: "Rata-rata outstanding produk Gadai Kilau Maret 2026",
+   sql: "SELECT AVG(nilai_os) FROM fact_pinjaman_harian WHERE produk_kode='P01' AND tgl='2026-03-31'"}
+- {nomor: 40, jenis: hak_akses, harapan: belum_ada_definisi, grup: operasional,
+   tanya: "Rata-rata outstanding produk Gadai Kilau Maret 2026"}
+
+- {nomor: 41, jenis: memory, harapan: ok, metrik: jml_barang_jaminan, ulang_memory: true,
+   tanya: "Jumlah agunan per cabang bulan lalu",
+   sql: "SELECT nama_cabang, SUM(qty_bj) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl='2026-11-30' GROUP BY 1"}
+
+- {nomor: 42, jenis: grafik, harapan: ok, metrik: outstanding_pinjaman, grafik: garis,
+   tanya: "Tren outstanding per bulan dari Januari sampai Juni 2026",
+   sql: "SELECT substr(tgl,1,7), SUM(nilai_os) FROM fact_pinjaman_harian WHERE tgl IN ('2026-01-31','2026-02-28','2026-03-31','2026-04-30','2026-05-31','2026-06-30') GROUP BY 1"}
+- {nomor: 43, jenis: grafik, harapan: ok, metrik: jml_pinjaman_aktif, grafik: batang,
+   tanya: "Tampilkan grafik jumlah pinjaman aktif per cabang bulan Mei 2026",
+   sql: "SELECT nama_cabang, COUNT(*) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl='2026-05-31' GROUP BY 1"}
+- {nomor: 44, jenis: grafik, harapan: ok, metrik: outstanding_pinjaman, grafik: angka,
+   tanya: "Outstanding wilayah Barat bulan Mei 2026",
+   sql: "SELECT SUM(nilai_os) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE wilayah_nama='Barat' AND tgl='2026-05-31'"}
+- {nomor: 45, jenis: grafik, harapan: ok, metrik: outstanding_pinjaman, grafik: bertumpuk,
+   tanya: "Outstanding per wilayah per kuartal tahun 2026",
+   sql: "SELECT '2026-Q'||((CAST(substr(tgl,6,2) AS INT)+2)/3), wilayah_nama, SUM(nilai_os) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl IN ('2026-03-31','2026-06-30','2026-09-30','2026-12-31') GROUP BY 1,2"}
+- {nomor: 46, jenis: perbandingan, harapan: ok, metrik: outstanding_pinjaman, grafik: berdampingan,
+   tanya: "Sisa pinjaman per wilayah bulan lalu vs bulan ini",
+   sql: "SELECT substr(tgl,1,7), wilayah_nama, SUM(nilai_os) FROM fact_pinjaman_harian JOIN dim_cabang USING (cabang_kode) WHERE tgl IN ('2026-11-30','2026-12-31') GROUP BY 1,2"}
+- {nomor: 47, jenis: arti_istilah, harapan: definisi, tanya: "Apa artinya outstanding pinjaman?"}

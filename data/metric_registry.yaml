@@ -1,0 +1,174 @@
+# KAMUS METRIK (ilustrasi, data fiktif)
+# Boleh dikirim ke LLM : id, nama, sinonim, deskripsi, dimensi_berlaku, grain_waktu
+# HANYA LOKAL          : rumus, bisa_dijumlah, tanya_sepanjang_periode, tampilkan_definisi, kolom_tanggal, cara_hitung, pemilik_bisnis, laporan_acuan, tabel_fakta, tabel, kolom, kunci
+#
+# sifat_waktu:
+#   saldo_akhir = hanya potret terakhir di dalam periode (saldo tidak boleh dijumlah antar tanggal)
+#   kumulatif   = dihitung selama periode, memakai tanggal di kolom_tanggal
+#
+# bisa_dijumlah: true = nilai antar cabang/wilayah/produk boleh dijumlah di grafik (bertumpuk, "Lainnya").
+#   Tidak ditulis = tidak boleh, misalnya rata-rata. Tidak pernah berarti boleh dijumlah antar tanggal.
+#
+# [__] = belum diketahui, harus diisi pemilik bisnis. Jangan dikarang.
+
+# Kolom yang dihitung lokal saat dua periode dibandingkan (src/derived.py).
+kolom_turunan:
+  selisih: nilai periode yang lebih baru dikurangi nilai periode yang lebih lama
+  persen: 100 x selisih / nilai periode yang lebih lama, kosong bila nilai lama 0 atau tidak ada
+  total: jumlah semua baris, hanya untuk metrik dengan bisa_dijumlah dan tidak pernah antar waktu
+
+dimensi:
+  - {id: cabang, nama: Cabang, sinonim: [kantor, outlet, unit], deskripsi: Cabang tempat pinjaman dibuat,
+     tabel: dim_cabang, kolom: nama_cabang, kunci: cabang_kode}
+  - {id: wilayah, nama: Wilayah, sinonim: [area, regional], deskripsi: Kelompok beberapa cabang,
+     tabel: dim_cabang, kolom: wilayah_nama, kunci: cabang_kode}
+  - {id: produk, nama: Produk, sinonim: [jenis pinjaman], deskripsi: Produk pinjaman,
+     tabel: dim_produk, kolom: nama_produk, kunci: produk_kode}
+
+metrik:
+  - id: outstanding_pinjaman
+    nama: Outstanding Pinjaman
+    sinonim: [outstanding, os, saldo pinjaman, sisa pinjaman, baki debet]
+    deskripsi: Total sisa pokok pinjaman yang belum dilunasi pada akhir periode
+    rumus: SUM(f.nilai_os)
+    sifat_waktu: saldo_akhir
+    tabel_fakta: fact_pinjaman_harian
+    dimensi_berlaku: [cabang, wilayah, produk]
+    satuan: rupiah
+    bisa_dijumlah: true
+    grain_waktu: [minggu, bulan, kuartal, tahun]
+    status: tervalidasi
+    versi: 1
+    grup_akses: [manajemen, keuangan, operasional]
+    cara_hitung: Sisa pokok semua pinjaman aktif dijumlahkan pada tanggal data terakhir di dalam periode
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"
+
+  - id: jml_barang_jaminan
+    nama: Jumlah Barang Jaminan
+    sinonim: [barang jaminan, jumlah jaminan, agunan, barang gadai, bj]
+    deskripsi: Banyaknya barang jaminan dari pinjaman yang masih aktif pada akhir periode
+    rumus: SUM(f.qty_bj)
+    sifat_waktu: saldo_akhir
+    tabel_fakta: fact_pinjaman_harian
+    dimensi_berlaku: [cabang, wilayah, produk]
+    satuan: barang
+    bisa_dijumlah: true
+    grain_waktu: [minggu, bulan, kuartal, tahun]
+    status: tervalidasi
+    versi: 1
+    grup_akses: [manajemen, operasional]
+    cara_hitung: Barang jaminan semua pinjaman aktif dijumlahkan pada tanggal data terakhir di dalam periode
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"
+
+  - id: jml_pinjaman_aktif
+    nama: Jumlah Pinjaman Aktif
+    sinonim: [pinjaman aktif, pinjaman berjalan, jumlah pinjaman, kontrak aktif]
+    deskripsi: Banyaknya pinjaman yang belum lunas pada akhir periode
+    rumus: COUNT(DISTINCT f.no_pinjaman)
+    sifat_waktu: saldo_akhir
+    tabel_fakta: fact_pinjaman_harian
+    dimensi_berlaku: [cabang, wilayah, produk]
+    satuan: pinjaman
+    bisa_dijumlah: true
+    grain_waktu: [minggu, bulan, kuartal, tahun]
+    status: tervalidasi
+    versi: 1
+    grup_akses: [manajemen, keuangan, operasional]
+    cara_hitung: Nomor pinjaman yang masih aktif dihitung pada tanggal data terakhir di dalam periode
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"
+
+  - id: jml_pinjaman_baru
+    nama: Jumlah Pinjaman Baru
+    sinonim: [pinjaman baru, pencairan baru, kontrak baru]
+    deskripsi: Banyaknya pinjaman yang dicairkan selama periode
+    rumus: COUNT(DISTINCT f.no_pinjaman)
+    kolom_tanggal: tgl_pencairan
+    sifat_waktu: kumulatif
+    tabel_fakta: fact_pinjaman_harian
+    dimensi_berlaku: [cabang, wilayah, produk]
+    tampilkan_definisi: true
+    satuan: pinjaman
+    bisa_dijumlah: true
+    grain_waktu: [minggu, bulan, kuartal, tahun]
+    status: tervalidasi
+    versi: 2
+    grup_akses: [manajemen, keuangan, operasional]
+    cara_hitung: Nomor pinjaman yang tanggal pencairannya jatuh di dalam periode. Definisi final menunggu pemilik bisnis
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"
+
+  - id: rata_outstanding
+    nama: Rata-rata Outstanding per Pinjaman
+    sinonim: [rata-rata outstanding, rata-rata pinjaman, rata-rata saldo, ukuran pinjaman]
+    deskripsi: Rata-rata sisa pokok per pinjaman aktif pada akhir periode
+    rumus: AVG(f.nilai_os)
+    sifat_waktu: saldo_akhir
+    tabel_fakta: fact_pinjaman_harian
+    dimensi_berlaku: [cabang, wilayah, produk]
+    tanya_sepanjang_periode: true
+    satuan: rupiah
+    grain_waktu: [minggu, bulan, kuartal, tahun]
+    status: tervalidasi
+    versi: 1
+    grup_akses: [manajemen, keuangan]
+    cara_hitung: Total sisa pokok dibagi jumlah pinjaman aktif pada tanggal data terakhir di dalam periode
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"
+
+  - id: rata_hari_tunggakan
+    nama: Rata-rata Hari Tunggakan pada Posisi Akhir Periode
+    sinonim: [rata-rata hari tunggakan, rata-rata tunggakan, hari tunggakan, lama tunggakan, umur tunggakan, rata-rata keterlambatan]
+    deskripsi: Rata-rata jumlah hari lewat jatuh tempo dari seluruh pinjaman aktif pada akhir periode
+    rumus: AVG(f.dpd)
+    sifat_waktu: saldo_akhir
+    tabel_fakta: fact_pinjaman_harian
+    dimensi_berlaku: [cabang, wilayah, produk]
+    tanya_sepanjang_periode: true
+    tampilkan_definisi: true
+    satuan: hari
+    grain_waktu: [minggu, bulan, kuartal, tahun]
+    status: tervalidasi
+    versi: 2
+    grup_akses: [manajemen, risiko]
+    cara_hitung: Hari lewat jatuh tempo dirata-rata dari semua pinjaman aktif pada tanggal data terakhir di dalam periode. Bukan rata-rata sepanjang periode
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"
+
+  # DRAF: batas hari menunggak belum disepakati, jadi rumus sengaja kosong.
+  - id: pinjaman_menunggak
+    nama: Pinjaman Menunggak
+    sinonim: [menunggak, pinjaman macet, kredit macet, npl]
+    deskripsi: Pinjaman yang melewati jatuh tempo, batas harinya belum disepakati
+    rumus: null
+    sifat_waktu: saldo_akhir
+    tabel_fakta: fact_pinjaman_harian
+    dimensi_berlaku: [cabang, wilayah, produk]
+    satuan: pinjaman
+    grain_waktu: [bulan, kuartal, tahun]
+    status: draf
+    versi: 0
+    grup_akses: [manajemen, risiko]
+    cara_hitung: "[__]"
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"
+
+  # DRAF: tabel fakta tidak memuat identitas nasabah, jadi belum bisa dihitung.
+  - id: jml_nasabah_baru
+    nama: Jumlah Nasabah Baru
+    sinonim: [nasabah baru, pelanggan baru, customer baru]
+    deskripsi: Banyaknya nasabah yang pertama kali meminjam, sumber datanya belum tersedia
+    rumus: null
+    sifat_waktu: kumulatif
+    tabel_fakta: null
+    dimensi_berlaku: [cabang, wilayah]
+    satuan: nasabah
+    grain_waktu: [bulan, kuartal, tahun]
+    status: draf
+    versi: 0
+    grup_akses: [manajemen]
+    cara_hitung: "[__]"
+    pemilik_bisnis: "[__]"
+    laporan_acuan: "[__]"

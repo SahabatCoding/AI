@@ -1,0 +1,1239 @@
+{
+ "ringkasan": {
+  "sekarang": {
+   "n": 40,
+   "p50_ms": 1200,
+   "p95_ms": 8966.2,
+   "maks_ms": 13926.8,
+   "lewat_10_detik": 2,
+   "gangguan": 0,
+   "salah": 0,
+   "token_masuk_rata": 1243,
+   "total_panggilan": 40
+  },
+  "tanpa_klarifikasi": {
+   "n": 40,
+   "p50_ms": 1352,
+   "p95_ms": 10992.0,
+   "maks_ms": 30016.0,
+   "lewat_10_detik": 3,
+   "gangguan": 1,
+   "salah": 0,
+   "token_masuk_rata": 1068,
+   "total_panggilan": 40
+  },
+  "padat": {
+   "n": 40,
+   "p50_ms": 1372,
+   "p95_ms": 5003.6,
+   "maks_ms": 7323.5,
+   "lewat_10_detik": 0,
+   "gangguan": 0,
+   "salah": 0,
+   "token_masuk_rata": 849,
+   "total_panggilan": 40
+  }
+ },
+ "rincian": [
+  {
+   "varian": "sekarang",
+   "nomor": 1,
+   "jam": "12:28:20",
+   "ms": 2730.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1219,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 1,
+   "jam": "12:28:21",
+   "ms": 1006.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1043,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 1,
+   "jam": "12:28:23",
+   "ms": 1405.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 825,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 2,
+   "jam": "12:28:24",
+   "ms": 1133.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1229,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 2,
+   "jam": "12:28:26",
+   "ms": 1339.9,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1053,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 2,
+   "jam": "12:28:27",
+   "ms": 1054.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 835,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 3,
+   "jam": "12:28:30",
+   "ms": 2194.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1223,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 3,
+   "jam": "12:28:31",
+   "ms": 1369.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1047,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 3,
+   "jam": "12:28:32",
+   "ms": 1086.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 829,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 4,
+   "jam": "12:28:34",
+   "ms": 1153.9,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1335,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 4,
+   "jam": "12:28:35",
+   "ms": 1203.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1159,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 4,
+   "jam": "12:28:39",
+   "ms": 3773.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 941,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 5,
+   "jam": "12:28:40",
+   "ms": 1042.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1225,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 5,
+   "jam": "12:28:42",
+   "ms": 1002.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1049,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 5,
+   "jam": "12:28:43",
+   "ms": 1092.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 831,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 6,
+   "jam": "12:28:44",
+   "ms": 1218.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1261,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 6,
+   "jam": "12:28:46",
+   "ms": 1084.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1085,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 6,
+   "jam": "12:28:47",
+   "ms": 1241.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 867,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 7,
+   "jam": "12:28:48",
+   "ms": 1103.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1209,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 7,
+   "jam": "12:28:49",
+   "ms": 954.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1033,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 7,
+   "jam": "12:28:51",
+   "ms": 1364.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 815,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 8,
+   "jam": "12:28:52",
+   "ms": 1056.9,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1336,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 8,
+   "jam": "12:28:54",
+   "ms": 1378.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1160,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 8,
+   "jam": "12:28:55",
+   "ms": 1288.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 942,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 9,
+   "jam": "12:28:59",
+   "ms": 3424.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1222,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 9,
+   "jam": "12:29:00",
+   "ms": 1015.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1046,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 9,
+   "jam": "12:29:01",
+   "ms": 1203.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 828,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 10,
+   "jam": "12:29:03",
+   "ms": 1600.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1216,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 10,
+   "jam": "12:29:05",
+   "ms": 1535.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1040,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 10,
+   "jam": "12:29:09",
+   "ms": 3736.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 822,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 11,
+   "jam": "12:29:23",
+   "ms": 13926.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1233,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 11,
+   "jam": "12:29:25",
+   "ms": 1762.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1057,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 11,
+   "jam": "12:29:27",
+   "ms": 1475.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 839,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 12,
+   "jam": "12:29:28",
+   "ms": 1361.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1206,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 12,
+   "jam": "12:29:29",
+   "ms": 1032.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1030,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 12,
+   "jam": "12:29:31",
+   "ms": 1207.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 812,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 13,
+   "jam": "12:29:32",
+   "ms": 1094.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1212,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 13,
+   "jam": "12:30:02",
+   "ms": 30016.0,
+   "status": "gagal",
+   "benar": false,
+   "token_masuk": null,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 13,
+   "jam": "12:30:06",
+   "ms": 3895.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 818,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 14,
+   "jam": "12:30:08",
+   "ms": 1214.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1322,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 14,
+   "jam": "12:30:23",
+   "ms": 15633.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1146,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 14,
+   "jam": "12:30:25",
+   "ms": 1658.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 928,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 15,
+   "jam": "12:30:27",
+   "ms": 1832.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1232,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 15,
+   "jam": "12:30:29",
+   "ms": 1111.9,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1056,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 15,
+   "jam": "12:30:30",
+   "ms": 1170.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 838,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 16,
+   "jam": "12:30:39",
+   "ms": 8966.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1223,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 16,
+   "jam": "12:30:41",
+   "ms": 2018.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1047,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 16,
+   "jam": "12:30:47",
+   "ms": 5926.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 829,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 17,
+   "jam": "12:30:48",
+   "ms": 1054.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1228,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 17,
+   "jam": "12:30:50",
+   "ms": 1399.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1052,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 17,
+   "jam": "12:30:51",
+   "ms": 1149.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 834,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 18,
+   "jam": "12:30:52",
+   "ms": 975.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1206,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 18,
+   "jam": "12:30:53",
+   "ms": 1291.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1030,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 18,
+   "jam": "12:30:56",
+   "ms": 2541.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 812,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 19,
+   "jam": "12:30:57",
+   "ms": 1387.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1221,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 19,
+   "jam": "12:30:59",
+   "ms": 1463.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1045,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 19,
+   "jam": "12:31:06",
+   "ms": 7323.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 827,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 20,
+   "jam": "12:31:08",
+   "ms": 1422.9,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1261,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 20,
+   "jam": "12:31:09",
+   "ms": 1283.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1085,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 20,
+   "jam": "12:31:11",
+   "ms": 1340.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 867,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 21,
+   "jam": "12:31:12",
+   "ms": 1154.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1219,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 21,
+   "jam": "12:31:23",
+   "ms": 10992.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1043,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 21,
+   "jam": "12:31:26",
+   "ms": 3099.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 825,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 22,
+   "jam": "12:31:27",
+   "ms": 1024.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1224,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 22,
+   "jam": "12:31:30",
+   "ms": 2631.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1048,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 22,
+   "jam": "12:31:31",
+   "ms": 1038.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 830,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 23,
+   "jam": "12:31:32",
+   "ms": 1036.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1333,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 23,
+   "jam": "12:31:33",
+   "ms": 1101.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1157,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 23,
+   "jam": "12:31:35",
+   "ms": 1199.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 939,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 1,
+   "jam": "12:31:36",
+   "ms": 1021.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1219,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 1,
+   "jam": "12:31:37",
+   "ms": 1101.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1043,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 1,
+   "jam": "12:31:42",
+   "ms": 5003.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 825,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 2,
+   "jam": "12:31:45",
+   "ms": 3222.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1229,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 2,
+   "jam": "12:31:47",
+   "ms": 1314.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1053,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 2,
+   "jam": "12:31:51",
+   "ms": 4246.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 835,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 3,
+   "jam": "12:31:52",
+   "ms": 1023.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1223,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 3,
+   "jam": "12:31:53",
+   "ms": 1058.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1047,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 3,
+   "jam": "12:31:57",
+   "ms": 4037.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 829,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 4,
+   "jam": "12:32:00",
+   "ms": 2605.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1335,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 4,
+   "jam": "12:32:02",
+   "ms": 1459.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1159,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 4,
+   "jam": "12:32:04",
+   "ms": 2795.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 941,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 5,
+   "jam": "12:32:06",
+   "ms": 1186.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1225,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 5,
+   "jam": "12:32:07",
+   "ms": 1366.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1049,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 5,
+   "jam": "12:32:08",
+   "ms": 1210.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 831,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 6,
+   "jam": "12:32:10",
+   "ms": 1661.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1261,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 6,
+   "jam": "12:32:11",
+   "ms": 1043.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1085,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 6,
+   "jam": "12:32:13",
+   "ms": 1379.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 867,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 7,
+   "jam": "12:32:16",
+   "ms": 3290.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1209,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 7,
+   "jam": "12:32:17",
+   "ms": 1214.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1033,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 7,
+   "jam": "12:32:19",
+   "ms": 1346.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 815,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 8,
+   "jam": "12:32:20",
+   "ms": 1413.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1336,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 8,
+   "jam": "12:32:29",
+   "ms": 8719.9,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1160,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 8,
+   "jam": "12:32:30",
+   "ms": 1253.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 942,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 9,
+   "jam": "12:32:32",
+   "ms": 1226.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1222,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 9,
+   "jam": "12:32:33",
+   "ms": 1055.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1046,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 9,
+   "jam": "12:32:34",
+   "ms": 1259.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 828,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 10,
+   "jam": "12:32:35",
+   "ms": 1071.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1216,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 10,
+   "jam": "12:32:37",
+   "ms": 1363.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1040,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 10,
+   "jam": "12:32:38",
+   "ms": 1244.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 822,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 11,
+   "jam": "12:32:39",
+   "ms": 1024.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1233,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 11,
+   "jam": "12:32:40",
+   "ms": 1038.4,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1057,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 11,
+   "jam": "12:32:42",
+   "ms": 1422.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 839,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 12,
+   "jam": "12:32:43",
+   "ms": 1142.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1206,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 12,
+   "jam": "12:32:44",
+   "ms": 1436.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1030,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 12,
+   "jam": "12:32:46",
+   "ms": 1243.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 812,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 13,
+   "jam": "12:32:47",
+   "ms": 1333.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1212,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 13,
+   "jam": "12:32:48",
+   "ms": 1011.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1036,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 13,
+   "jam": "12:32:50",
+   "ms": 1397.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 818,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 14,
+   "jam": "12:32:51",
+   "ms": 1024.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1322,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 14,
+   "jam": "12:32:53",
+   "ms": 2393.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1146,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 14,
+   "jam": "12:32:54",
+   "ms": 1054.1,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 928,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 15,
+   "jam": "12:32:56",
+   "ms": 1179.8,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1232,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 15,
+   "jam": "12:33:01",
+   "ms": 5636.7,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1056,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 15,
+   "jam": "12:33:03",
+   "ms": 1642.5,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 838,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 16,
+   "jam": "12:33:04",
+   "ms": 1027.9,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1223,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 16,
+   "jam": "12:33:13",
+   "ms": 9031.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1047,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 16,
+   "jam": "12:33:17",
+   "ms": 3879.2,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 829,
+   "panggilan": 1
+  },
+  {
+   "varian": "sekarang",
+   "nomor": 17,
+   "jam": "12:33:29",
+   "ms": 11993.3,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1228,
+   "panggilan": 1
+  },
+  {
+   "varian": "tanpa_klarifikasi",
+   "nomor": 17,
+   "jam": "12:33:31",
+   "ms": 2046.0,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 1052,
+   "panggilan": 1
+  },
+  {
+   "varian": "padat",
+   "nomor": 17,
+   "jam": "12:33:33",
+   "ms": 1540.6,
+   "status": "ok",
+   "benar": true,
+   "token_masuk": 834,
+   "panggilan": 1
+  }
+ ]
+}

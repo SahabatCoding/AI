@@ -1,0 +1,59 @@
+# Kata yang boleh lewat sanitizer, selain istilah kamus metrik dan nama dimensi.
+# Semua kata lain DITOLAK (fail-closed).
+
+umum: >-
+  berapa berapakah apa apakah tolong mohon coba minta tampilkan lihat lihatkan tunjukkan kasih beri berikan
+  sebutkan hitung cek cari tahu ingin mau saya kami kita aku dong ya nih sih deh kah lah
+  yang di ke dari pada untuk dengan dan serta atau oleh dalam adalah ada itu ini nya
+  jumlah total banyak banyaknya nilai angka data laporan posisi semua seluruh setiap tiap per masing
+  menurut berdasarkan dibagi rinci rincian dirinci bandingkan perbandingan tren perkembangan
+  ternyata sebenarnya boleh bisa buat tanya hanya saja juga
+  saat sekarang sepanjang akhir awal periode minggu mingguan bulan bulanan kuartal kuartalan
+  tahun tahunan selama punya milik perusahaan kalau bagaimana gimana
+
+# Istilah bisnis yang lazim tetapi TIDAK ada di kamus. Lolos sanitizer supaya
+# user mendapat jawaban "belum ada definisi", bukan "kata tidak dikenal".
+istilah_bisnis: >-
+  laba rugi bersih kotor pendapatan omzet penjualan biaya beban bunga margin profit aset modal kas gaji
+  karyawan pegawai stok persediaan pajak anggaran lelang denda komisi
+
+# Mengubah arti pertanyaan tetapi belum bisa dinyatakan di query spec.
+# Ditolak tegas supaya tidak diam-diam diabaikan (dan tidak "dikoreksi" jadi kata lain).
+# "sampai/hingga" hanya sah di rentang bulan, yang sudah diganti placeholder sebelum pengecekan ini.
+belum_didukung: >-
+  bukan selain kecuali paling tanpa tidak tertinggi terendah terbesar terkecil terbanyak tersedikit top ranking
+  peringkat urutkan persen persentase pertumbuhan kenaikan penurunan naik turun selisih proyeksi prediksi
+  target lebih kurang minimal maksimal harian sampai hingga antara sebelum sesudah sejak mulai
+
+singkatan: {brp: berapa, brapa: berapa, jml: jumlah, jmlh: jumlah, tot: total, cab: cabang, cbg: cabang,
+  bln: bulan, thn: tahun, th: tahun, mgg: minggu, yg: yang, utk: untuk, dgn: dengan, rata2: rata-rata,
+  skrg: sekarang, gmn: gimana, avg: rata-rata, triwulan: kuartal, tw: kuartal, omset: omzet, sd: sampai}
+
+# Kata Indonesia yang sah tetapi bukan istilah sistem. Tidak pernah "dikoreksi" jadi kata lain
+# (contoh salah: "ternyata" menjadi cabang Teratai). Tetap ditolak bila tidak ada di daftar di atas.
+bukan_typo: >-
+  arti artinya maksud maksudnya definisi definisinya pengertian jelaskan penjelasan istilah namanya hasil hasilnya
+  mana siapa kapan kenapa mengapa begitu begini karena supaya agar jika bila maka tetapi tapi namun sedangkan lalu
+  kemudian sudah belum masih pernah akan sedang telah harus perlu mungkin pasti benar salah sama beda berbeda bedanya
+  lain lainnya kecil besar lama baru tinggi rendah sedikit sekitar kira hampir cukup sangat sekali kali pun
+  bagian daftar detail ringkasan singkat lengkap contoh cara isi judul nomor kode nama alamat telepon
+  hari harian besok jam menit tanggal waktu tadi nanti dulu terakhir terbaru pertama kedua ketiga
+  satu dua tiga empat lima enam tujuh delapan sembilan sepuluh ratus ribu juta miliar
+  orang pelanggan pembeli penjual teman kepala manajer direktur kasir petugas rumah toko pasar kota daerah desa
+  jalan lokasi negara dunia uang rupiah dolar emas perak motor mobil barang harga bayar membayar dibayar terima
+  kirim ambil simpan pinjam pinjaman jual beli sewa tabungan deposito saham obligasi
+  masuk keluar buka tutup mulai selesai berhenti lanjut kembali ulang ganti ubah hapus tambah kurang bagi kali
+  versus lawan dibanding dibandingkan terhadap melawan hutang utang piutang cicilan angsuran telat nunggak gadaian
+  pergi datang makan minum tidur kerja libur cuaca hujan panas dingin tentang mengenai antar sambil tiada
+
+# Kata yang belum resmi -> metrik yang mungkin dimaksud. Hanya menjadi SARAN yang harus diklik user,
+# tidak pernah diganti otomatis. [Tanya user]: pemilik bisnis memutuskan mana yang jadi sinonim resmi di kamus.
+calon_sinonim:
+  hutang: [outstanding_pinjaman]
+  utang: [outstanding_pinjaman]
+  piutang: [outstanding_pinjaman]
+  cicilan: [outstanding_pinjaman]
+  angsuran: [outstanding_pinjaman]
+  telat: [rata_hari_tunggakan]
+  nunggak: [rata_hari_tunggakan]
+  gadaian: [jml_barang_jaminan, jml_pinjaman_aktif]

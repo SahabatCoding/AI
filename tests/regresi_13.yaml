@@ -1,0 +1,117 @@
+# 13 pertanyaan dari log_uji_user_2026-12-16.md beserta balasan LLM dan hasil aslinya.
+# Dipakai untuk memastikan perubahan tidak menggeser jawaban lama.
+- nomor: 1
+  tanya: Berapa outstanding pinjaman cabang Melati bulan Maret 2026?
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"outstanding_pinjaman","group_by":[],"filters":[{"dim":"cabang","op":"in","values":["{cabang_1}"]},{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":null}'
+  tabel:
+    kolom: [nilai (rupiah), posisi_tanggal]
+    baris:
+    - [45561000, '2026-03-31']
+- nomor: 2
+  tanya: berapa rata-rata tunggakan tiap cabang di 2026
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"rata_hari_tunggakan","group_by":["cabang"],"filters":[{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":null}'
+  tabel:
+    kolom: [cabang, nilai (hari), posisi_tanggal]
+    baris:
+    - [Anggrek, 1.75, '2026-12-31']
+    - [Cempaka, 9.333333333333334, '2026-12-31']
+    - [Dahlia, 21.75, '2026-12-31']
+    - [Flamboyan, 23.0, '2026-12-31']
+    - [Kenanga, 20.77777777777778, '2026-12-31']
+    - [Melati, 37.166666666666664, '2026-12-31']
+    - [Seruni, 11.714285714285714, '2026-12-31']
+    - [Teratai, 0.0, '2026-12-31']
+- {nomor: 3, tanya: Outstanding nasabah Budi Santoso, tanpa_llm: false, berhenti_di: SANITIZER}
+- {nomor: 4, tanya: 'Berapa pinjaman menunggak di wilayah Barat?', tanpa_llm: false, berhenti_di: FILTER}
+- {nomor: 5, tanya: Jumlah agunan per cabang bulan lalu, tanpa_llm: true, berhenti_di: LLM}
+- nomor: 6
+  tanya: Jumlah agunan per cabang bulan lalu
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"jml_barang_jaminan","group_by":["cabang"],"filters":[{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":null}'
+  tabel:
+    kolom: [cabang, nilai (barang), posisi_tanggal]
+    baris:
+    - [Anggrek, 21, '2026-11-30']
+    - [Cempaka, 25, '2026-11-30']
+    - [Dahlia, 10, '2026-11-30']
+    - [Flamboyan, 12, '2026-11-30']
+    - [Kenanga, 26, '2026-11-30']
+    - [Melati, 21, '2026-11-30']
+    - [Seruni, 15, '2026-11-30']
+    - [Teratai, 7, '2026-11-30']
+- {nomor: 7, tanya: detailkan transaksi dari cabang Dahlia di tahun 2026, tanpa_llm: false, berhenti_di: SANITIZER}
+- nomor: 8
+  tanya: Tren pinjaman baru per bulan tahun 2025
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"jml_pinjaman_baru","group_by":[],"filters":[{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":"bulan"}'
+  tabel:
+    kolom: [bulan, nilai (pinjaman)]
+    baris:
+    - [2025-01, 12]
+    - [2025-02, 6]
+    - [2025-03, 14]
+    - [2025-04, 6]
+    - [2025-05, 11]
+    - [2025-06, 8]
+    - [2025-07, 10]
+    - [2025-08, 11]
+    - [2025-09, 7]
+    - [2025-10, 13]
+    - [2025-11, 14]
+    - [2025-12, 16]
+- nomor: 9
+  tanya: Berapa sisa pinjaman cabang Kenanga bulan sept 2026
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"outstanding_pinjaman","group_by":[],"filters":[{"dim":"cabang","op":"in","values":["{cabang_1}"]},{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":null}'
+  tabel:
+    kolom: [nilai (rupiah), posisi_tanggal]
+    baris:
+    - [163372000, '2026-09-30']
+- nomor: 10
+  tanya: Jumlah barang gadai per wilayah bulan Juni 2026
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"jml_barang_jaminan","group_by":["wilayah"],"filters":[{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":null}'
+  tabel:
+    kolom: [wilayah, nilai (barang), posisi_tanggal]
+    baris:
+    - [Barat, 62, '2026-06-30']
+    - [Tengah, 49, '2026-06-30']
+    - [Timur, 28, '2026-06-30']
+- nomor: 11
+  tanya: Tren pinjaman baru per kuartal tahun 2026
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"jml_pinjaman_baru","group_by":[],"filters":[{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":"kuartal"}'
+  tabel:
+    kolom: [kuartal, nilai (pinjaman)]
+    baris:
+    - [2026-Q1, 26]
+    - [2026-Q2, 34]
+    - [2026-Q3, 28]
+    - [2026-Q4, 32]
+- nomor: 12
+  tanya: Outstanding Gadai Roda di wilayah Barat dari Juli 2026
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"outstanding_pinjaman","group_by":[],"filters":[{"dim":"produk","op":"in","values":["{produk_1}"]},{"dim":"wilayah","op":"in","values":["{wilayah_1}"]},{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":null}'
+  tabel:
+    kolom: [nilai (rupiah), posisi_tanggal]
+    baris:
+    - [150079000, '2026-07-31']
+- nomor: 13
+  tanya: Brp pinjamn aktif cabang Serunni bln Agustus 2026?
+  tanpa_llm: false
+  berhenti_di: null
+  balasan_llm: '{"status":"ok","metric":"jml_pinjaman_aktif","group_by":[],"filters":[{"dim":"cabang","op":"in","values":["{cabang_1}"]},{"dim":"periode","op":"in","values":["{periode_1}"]}],"time_grain":null}'
+  tabel:
+    kolom: [nilai (pinjaman), posisi_tanggal]
+    baris:
+    - [5, '2026-08-31']

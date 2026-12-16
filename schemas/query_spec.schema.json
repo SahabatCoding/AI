@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "metric", "group_by", "filters", "time_grain"],
+  "properties": {
+    "status": {"enum": ["ok", "unknown", "clarify"]},
+    "metric": {"type": ["string", "null"], "maxLength": 60},
+    "group_by": {"type": "array", "items": {"type": "string", "maxLength": 60}, "uniqueItems": true, "maxItems": 3},
+    "filters": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dim", "op", "values"],
+        "properties": {
+          "dim": {"type": "string", "maxLength": 60},
+          "op": {"enum": ["in"]},
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^\\{[a-z]+_[0-9]+\\}$"}
+          }
+        }
+      }
+    },
+    "time_grain": {"enum": ["minggu", "bulan", "kuartal", "tahun", null]},
+    "clarify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "options"],
+      "properties": {
+        "type": {"enum": ["metric", "period", "dimension", "scope"]},
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^(\\{[a-z]+_[0-9]+\\}|[a-z_]+)$", "maxLength": 60}
+        }
+      }
+    }
+  }
+}

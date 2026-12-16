@@ -1,0 +1,70 @@
+# API key TIDAK ditulis di sini, hanya nama environment variable-nya.
+batas_total_detik: 10             # total satu pertanyaan; lewat dari ini dijawab "tidak bisa menjawab"
+log_masking: false                # true = nilai asli disamarkan di log; WAJIB true bila memakai data asli
+
+llm:
+  penyedia: tokenku
+  base_url: https://api.tokenku.ai.id/qzshq2q8rq12/v1/pkg_x2zuxrl23ub01nfv   # ganti, minta ke pemilik proyek
+  api_key_env: TOKENKU_API_KEY
+  model: deepseek-v4-1-flash      # pembanding: deepseek-v4-pro
+  model_pilihan:                  # pilihan di halaman web, beserta pengali token TokenKu
+    deepseek-v4-1-flash: {pengali_masuk: 1, pengali_keluar: 4}
+    deepseek-v4-pro: {pengali_masuk: 5.8, pengali_keluar: 11.6}
+  response_format: json_object    # json_schema ditolak penyedia (HTTP 400)
+  reasoning_effort: null          # null = tanpa thinking; "low" mengaktifkannya
+  temperature: 0                  # 0 = sekonsisten mungkin; null = bawaan penyedia
+  max_tokens: 1500
+  timeout_detik: 30
+  cadangan_detik: 2.5             # kirim panggilan kedua bila belum ada jawaban; null = mati
+
+biaya:                            # pengali token TokenKu untuk model di atas; ganti bila model diganti
+  pengali_masuk: 1
+  pengali_keluar: 4
+  rupiah_per_juta_unit: 900       # paket Rp9.000 per 10 juta unit token
+
+cache:
+  jawaban_detik: 300              # pertanyaan identik dari user yang sama
+  pola_aktif: true                # pakai ulang balasan LLM untuk pola pertanyaan yang sama
+  pola_hari: 30
+  pola_path: data/cache.db
+
+database:
+  path: data/datamart.db
+  timeout_detik: 10
+  maks_baris: 100
+
+data_uji:                         # dibuat dengan data/seed_uji.py; `mini` dari data/seed.py
+  seed: 20261216
+  set:
+    kecil: {path: data/uji_kecil.db, baris: 60000}     # akurasi dan kasus tepi
+    besar: {path: data/uji_besar.db, baris: 1000000}   # hanya kecepatan; jangan dinaikkan tanpa persetujuan
+
+filter:
+  maks_kandidat: 30
+  rasio_skor: 0.5                 # hanya kirim metrik dengan skor minimal 50% dari skor teratas
+
+klarifikasi:                      # bertanya balik saat pertanyaan ambigu
+  selisih_skor: 0.2               # dua metrik dengan selisih skor di bawah 20% dianggap sama kuat
+  batas_persen: 20                # lebih dari ini = terlalu sering bertanya, tampil sebagai temuan di statistik
+
+memory:
+  path: data/memory.db
+  kedaluwarsa_hari: 90            # entri yang tidak dipakai selama ini dinonaktifkan
+  ingat_pilihan_setelah: 2        # pilihan sama berturut-turut sebanyak ini = tidak ditanya lagi
+  bonus_skor: 0                   # > 0 mengutamakan metrik favorit user; jawaban antar user bisa berbeda
+  global:                         # syarat pola personal diusulkan menjadi global
+    ambang_persen: 20
+    lama_hari: 0                  # SIMULASI. Aturan BRD: 3 bulan (90)
+    min_pengguna: 2
+
+chat_path: data/chat.db
+pengguna:                         # pengguna uji, belum ada login
+  - {id: uji-1, nama: Uji-1, grup: manajemen}
+  - {id: uji-2, nama: Uji-2, grup: manajemen}
+  - {id: uji-3, nama: Uji-3, grup: keuangan}
+  - {id: uji-4, nama: Uji-4, grup: operasional}
+  - {id: uji-5, nama: Uji-5, grup: risiko}
+  - {id: squad, nama: Squad Reporting, grup: manajemen, penyetuju: true}
+
+tanggal_acuan: 2026-12-31         # dasar "bulan ini", "tahun lalu", dst.
+grup_user: manajemen

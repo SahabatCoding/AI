@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanya Data Mart</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f6f4, #171a19); --panel: light-dark(#fff, #202423); --line: light-dark(#d9ddd9, #363c3a);
+  --text: light-dark(#1d2422, #e6eae8); --muted: light-dark(#5c6763, #9aa5a1); --accent: light-dark(#0b6b57, #4cc3a5);
+  --s1: light-dark(#257de0, #338ced); --s2: light-dark(#f47230, #e76624); --s3: light-dark(#00b894, #00a888); --s4: light-dark(#f2a600, #d28e05); --s5: light-dark(#ee7fac, #e24d8b); --s6: light-dark(#008a17, #0aac23); --rest: light-dark(#8a9490, #78837f);
+ 
+  --on-accent: light-dark(#fff, #10201b); --ok: light-dark(#1b7a3d, #6fce8c); --stop: light-dark(#8f5b00, #e5b04f);
+  --fail: light-dark(#b3261e, #f2938c); --code: light-dark(#eef1ee, #181c1b); --mine: light-dark(#dcece6, #24423a);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+header { padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
+h1 { font-size: 17px; margin: 0; } h2 { font-size: 15px; margin: 0; } h3 { font-size: 14px; margin: 18px 0 6px; }
+.muted { color: var(--muted); font-size: 13px; } .push { margin-left: auto; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 410px; }
+main > section { min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--panel); }
+#chatPane { background: var(--bg); border-inline: 1px solid var(--line); }
+.tabs { display: none; }
+th button.sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
+tfoot td { font-weight: 600; border-top: 2px solid var(--line); }
+.big { font-size: 28px; font-weight: 600; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.chart { position: relative; } .chart svg { display: block; max-width: 100%; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+.charthead { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; } .charthead select { font-size: 13px; padding: 2px 6px; width: auto; } .charthead select[hidden] { display: none; }
+.switch { display: inline-flex; } .switch button { font-size: 13px; padding: 2px 12px; } .switch button:first-child { border-radius: 6px 0 0 6px; } .switch button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.switch [aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 1050px) {
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); background: var(--panel); }
+  .tabs button { border: 0; border-radius: 0; background: none; padding: 10px; } .tabs [aria-selected=true] { color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px var(--accent); }
+  main { grid-template-columns: minmax(0, 1fr); } main > section:not(.shown) { display: none; } #chatPane { border: 0; }
+}
+button, select, input, textarea { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 5px 10px; }
+button { cursor: pointer; } button:hover { border-color: var(--accent); } button:disabled { opacity: .55; cursor: default; }
+button.main { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+button.link { text-align: left; background: none; border: 0; padding: 2px 0; color: var(--accent); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bar { padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.scroll { overflow: auto; flex: 1; min-height: 0; }
+.tools { padding: 12px; display: grid; gap: 8px; }
+.session { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 9px 14px; overflow-wrap: anywhere; }
+.session[aria-current=true] { background: var(--mine); font-weight: 600; } .session span { display: block; font-weight: 400; }
+#messages { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.mine { align-self: flex-end; max-width: 80%; background: var(--mine); border-radius: 12px 12px 2px 12px; padding: 8px 14px; overflow-wrap: anywhere; }
+.reply { align-self: flex-start; max-width: 94%; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px 12px 12px 2px; padding: 10px 14px; }
+.reply.chosen { border-color: var(--accent); }
+.reply p { margin: 2px 0 6px; } .title { font-weight: 600; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; font-size: 14px; margin: 4px 0; } .facts dt { color: var(--muted); } .facts dd { margin: 0; }
+.time { font-size: 13px; padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.cepat { color: var(--ok); } .sedang { color: var(--stop); } .lambat { color: var(--fail); }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; margin: 6px 0; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 16px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; } th { font-size: 13px; color: var(--muted); } .num { text-align: right; }
+#form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); } #question { flex: 1; min-width: 0; resize: none; height: 44px; padding: 10px 12px; }
+#options { display: flex; flex-wrap: wrap; gap: 6px 16px; width: 100%; font-size: 14px; align-items: center; } #options label { display: flex; gap: 5px; align-items: center; }
+.stage { border-bottom: 1px solid var(--line); } .stage summary { cursor: pointer; padding: 7px 14px; display: grid; grid-template-columns: 26px 1fr auto 74px; gap: 8px; align-items: baseline; }
+.stage .why { grid-column: 2 / -1; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.OK { color: var(--ok); } .DITOLAK { color: var(--stop); } .GAGAL { color: var(--fail); } .DILEWATI { color: var(--muted); }
+.body { padding: 0 14px 12px; } .key { font-size: 13px; color: var(--muted); margin-top: 8px; }
+pre { margin: 2px 0; background: var(--code); padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 Consolas, ui-monospace, monospace; max-height: 340px; overflow-y: auto; }
+.share { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--code); margin: 6px 0; } .share i { display: block; background: var(--muted); border-right: 1px solid var(--panel); } .share i.llm { background: var(--accent); }
+.pad { padding: 12px 14px; }
+dialog { width: min(860px, 94vw); max-height: 88dvh; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 18px 20px; } dialog::backdrop { background: rgb(0 0 0 / .45); }
+.head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px; }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+td.any { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tanya Data Mart</h1><span class="muted" id="today"></span>
+  <label class="push inline">Pengguna <select id="user"></select></label>
+  <button id="openMemory">Memory saya</button><button id="openGlobal" hidden>Persetujuan memory</button><button id="openEval">Uji</button>
+</header>
+<div class="tabs" role="tablist">
+  <button role="tab" data-pane="sessionPane">Sesi</button><button role="tab" data-pane="chatPane">Percakapan</button><button role="tab" data-pane="logPane">Log teknis</button>
+</div>
+<main>
+  <section id="sessionPane" aria-label="Daftar sesi">
+    <div class="tools"><button class="main" id="newSession">Sesi baru</button><input id="search" type="search" placeholder="Cari sesi" aria-label="Cari sesi"></div>
+    <div class="scroll" id="sessions"></div>
+  </section>
+  <section id="chatPane" class="shown" aria-label="Percakapan">
+    <div class="bar"><h2 id="sessionName"></h2><button class="link" id="rename">Ubah nama</button><button class="link" id="remove">Hapus</button><button class="link push" id="toggleOptions" aria-expanded="false">Pengaturan sesi</button>
+      <div id="options" hidden>
+        <label><input type="checkbox" data-option="tanpa_llm"> Tanpa LLM</label><label><input type="checkbox" data-option="tanpa_memory"> Tanpa memory</label><label><input type="checkbox" data-option="tanpa_cache"> Tanpa cache pola</label>
+        <label>Model <select id="model"></select></label><button id="clearCache">Bersihkan cache pola</button><span class="muted" id="optionNote" role="status"></span>
+      </div></div>
+    <div class="scroll"><div id="messages" aria-live="polite"></div></div>
+    <form id="form"><textarea id="question" aria-label="Pertanyaan" placeholder="Tulis pertanyaan"></textarea><button class="main" id="send">Kirim</button></form>
+  </section>
+  <section id="logPane" aria-label="Log teknis">
+    <div class="bar"><h2>Log teknis</h2><span class="push"></span><button class="link" id="copy">Salin JSON</button><a class="muted" id="downloadMd">Unduh .md</a><a class="muted" id="downloadJsonl">Unduh .jsonl</a></div>
+    <div class="scroll"><div id="log"></div><div class="pad" id="stats"></div></div>
+  </section>
+</main>
+<dialog id="dialog"><div class="head"><h2 id="dialogTitle"></h2><button id="close">Tutup</button></div><div id="dialogBody"></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const number = new Intl.NumberFormat("id-ID", {maximumFractionDigits: 2});
+const seconds = ms => new Intl.NumberFormat("id-ID", {maximumFractionDigits: ms < 1000 ? 2 : 1}).format(ms / 1000) + " dtk";
+const SOURCES = {"kamus lokal": "dari kamus, tanpa LLM", "memory personal": "dari memory personal, tanpa LLM", "memory global": "dari memory global, tanpa LLM",
+  "cache pola": "dari cache pola, tanpa LLM", lokal: "tanpa LLM", LLM: ""};
+const ORIGIN = {llm_ok: "jawaban LLM", klarifikasi: "pilihan saat ditanya balik", alternatif_diklik: "alternatif diklik"};
+let info, opening = 0, session = null, messages = [], selected = null, busy = false;
+
+// Semua teks dipasang lewat textContent, jadi isi pertanyaan tidak pernah dijalankan sebagai HTML.
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function action(text, run, cls) { const b = el("button", text, cls); b.type = "button"; b.onclick = run; return b; }
+async function api(path, body) {
+  const response = await fetch(path, body && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+const show = value => value == null ? "-" : typeof value === "number" ? number.format(value) : value;
+function grid(head, rows) {
+  const box = el("div", null, "wide"), table = el("table"), line = table.createTHead().insertRow(), body = table.createTBody();
+  head.forEach((name, i) => line.append(el("th", name, rows.length && typeof rows[0][i] === "number" ? "num" : "")));
+  rows.forEach(row => { const tr = body.insertRow(); row.forEach(v => { const td = el("td", v instanceof Node ? null : show(v), typeof v === "number" ? "num" : "any"); if (v instanceof Node) td.append(v); tr.append(td); }); });
+  box.append(table);
+  return box;
+}
+// Tabel hasil: klik judul kolom untuk mengurutkan. Baris total tetap di bawah.
+function makeTable(data, total) {
+  const names = data.kolom.map(k => k === "posisi_tanggal" ? "posisi data" : k), box = el("div");
+  let by = -1, down = false;
+  const draw = () => {
+    const rows = [...data.baris], order = (a, b) => typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), "id");
+    if (by >= 0) rows.sort((a, b) => a[by] == null ? 1 : b[by] == null ? -1 : order(a[by], b[by]) * (down ? -1 : 1));  // kosong selalu di bawah
+    const table = grid(names, rows).firstChild;
+    if (rows.length > 1) [...table.tHead.rows[0].cells].forEach((cell, i) => {
+      cell.replaceChildren(action(names[i] + (i === by ? (down ? " ▼" : " ▲") : ""), () => { down = i === by ? !down : typeof data.baris[0][i] === "number"; by = i; draw(); }, "sort"));
+      cell.setAttribute("aria-sort", i !== by ? "none" : down ? "descending" : "ascending");
+    });
+    if (total) { const line = table.createTFoot().insertRow(); names.forEach((_, i) => line.append(el("td", total[i] === undefined ? "" : show(total[i]), typeof total[i] === "number" ? "num" : "any"))); }
+    const wide = el("div", null, "wide"); wide.append(table); box.replaceChildren(wide);
+  };
+  draw();
+  return box;
+}
+// Yang ditampilkan ke user: dua periode dibandingkan = satu kolom per periode.
+const resultTable = a => a.banding ?? a.tabel;
+function resultTotal(a) {
+  if (a.banding) return a.banding.total && ["total", ...a.banding.total];
+  const value = a.tabel.kolom.findIndex(k => k.startsWith("nilai"));
+  return a.total == null ? null : a.tabel.kolom.map((_, i) => i === value ? a.total : i === 0 ? "total" : undefined);
+}
+const definitionRows = m => [["arti", m.deskripsi], ["cara hitung", m.cara_hitung],
+  ["jenis", m.sifat_waktu === "saldo_akhir" ? "Saldo: posisi pada tanggal data terakhir di dalam periode" : "Arus: dihitung selama periode"],
+  ["satuan", m.satuan], ["sebutan lain", m.sinonim.join(", ")], ["bisa dirinci per", m.dimensi_berlaku.join(", ")], ["status", `${m.status}, versi ${m.versi}`]];
+function pane(name) {
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("shown", s.id === name));
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.pane === name));
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => pane(b.dataset.pane));
+
+// --- sesi ---
+async function loadSessions(openId) {
+  const list = await api("/api/sesi?pengguna=" + $("user").value), word = $("search").value.toLowerCase();
+  $("sessions").replaceChildren(...list.filter(s => s.nama.toLowerCase().includes(word)).map(s => {
+    const b = action(s.nama, () => openSession(s.id).then(() => pane("chatPane")), "session");
+    b.append(el("span", `${s.aktif.slice(0, 16).replace("T", " ")} · ${s.jumlah} pertanyaan`, "muted"));
+    b.setAttribute("aria-current", s.id === (openId || session?.id));
+    return b;
+  }));
+  return list;
+}
+async function openSession(id) {
+  const turn = ++opening, data = await api("/api/sesi/isi?id=" + id);
+  if (turn !== opening) return;  // user sudah membuka sesi lain
+  session = data.sesi; messages = data.pesan; selected = messages.at(-1)?.id ?? null;
+  localStorage.setItem("sesi-" + session.user_id, id);
+  $("sessionName").textContent = session.nama;
+  document.querySelectorAll("[data-option]").forEach(box => box.checked = !!session.opsi[box.dataset.option]);
+  $("model").value = session.opsi.model || info.model_bawaan;
+  $("downloadMd").href = `/api/unduh?format=md&id=${id}`; $("downloadJsonl").href = `/api/unduh?format=jsonl&id=${id}`;
+  drawMessages(); drawStats(data.statistik);
+  await Promise.all([loadSessions(id), drawLog()]);
+}
+async function newSession() { await openSession((await api("/api/sesi/buat", {pengguna: $("user").value})).id); pane("chatPane"); $("question").focus(); }
+async function changeUser() {
+  const user = info.pengguna.find(u => u.id === $("user").value);
+  localStorage.setItem("pengguna", user.id);
+  $("openGlobal").hidden = !user.penyetuju;
+  $("user").disabled = true;
+  session = null;
+  const list = await loadSessions(), last = localStorage.getItem("sesi-" + user.id);
+  const id = list.find(s => s.id === last)?.id ?? list[0]?.id;
+  await (id ? openSession(id) : newSession()).finally(() => $("user").disabled = false);
+}
+
+// --- percakapan ---
+function timeLine(size) {
+  const total = size.ms_total ?? size.ms_server, parts = [`total ${seconds(total)}`];
+  if (size.ms_llm) parts.push(`LLM ${seconds(size.ms_llm)}`, `lokal ${seconds(Math.max(0, total - size.ms_llm))}`);
+  if (SOURCES[size.sumber]) parts.push(SOURCES[size.sumber]);
+  if (size.token_masuk) parts.push(`token ${number.format(size.token_masuk)} masuk / ${number.format(size.token_keluar)} keluar`,
+    size.rupiah == null ? "harga belum diisi" : `biaya Rp${number.format(size.rupiah)}`);
+  if (size.tunggu_ms) parts.push(`menunggu pilihanmu ${seconds(size.tunggu_ms)} (tidak dihitung)`);
+  return el("div", parts.join(" · "), "time " + (total <= 3000 ? "cepat" : total <= 6000 ? "sedang" : "lambat"));
+}
+// --- grafik: digambar di browser dari baris tabel yang sama, tanpa layanan luar ---
+const compact = new Intl.NumberFormat("id-ID", {notation: "compact", maximumFractionDigits: 1});
+const MONTHS = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split(" ");
+const periodLabel = v => /^\d{4}-\d\d$/.test(v) ? `${MONTHS[v.slice(5) - 1]} ${v.slice(2, 4)}` : /-Q/.test(v) ? `K${v.slice(6)} ${v.slice(2, 4)}` : v;
+const unitOf = a => a.tabel.kolom[a.grafik.nilai].replace(/^nilai \(|\)$/g, "");
+const TYPES = {garis: "Garis", batang: "Batang mendatar", tegak: "Batang tegak", bertumpuk: "Batang bertumpuk", berdampingan: "Batang berdampingan", donat: "Donat"};
+// Satu rincian: nilai apa adanya dari tabel. "Lainnya" = jumlah baris yang digabung, hanya bila server mengizinkan.
+function points(a) {
+  const g = a.grafik, rest = g.lainnya ?? [], list = g.urutan.map(i => ({label: a.tabel.baris[i][g.label], value: a.tabel.baris[i][g.nilai]}));
+  if (rest.length) list.push({label: `Lainnya (${rest.length})`, value: rest.reduce((sum, i) => sum + a.tabel.baris[i][g.nilai], 0), rest: true});
+  return list;
+}
+// Dua rincian: sumbu x deret. Yang tidak disebut server masuk "Lainnya".
+function cells(a) {
+  const g = a.grafik, sums = new Map(), hidden = {label: new Set(), seri: new Set()}, key = (x, s) => JSON.stringify([x, s]);
+  const place = (row, column, shown) => shown.includes(row[g[column]]) ? row[g[column]] : (hidden[column].add(row[g[column]]), null);
+  a.tabel.baris.forEach(row => { if (row[g.nilai] == null) return; const k = key(place(row, "label", g.sumbu), place(row, "seri", g.deret)); sums.set(k, (sums.get(k) ?? 0) + row[g.nilai]); });
+  const names = (shown, rest, column) => [...shown.map(id => ({id, label: column === "seri" && g.deret_waktu ? periodLabel(id) : id})), ...(rest ? [{id: null, label: `Lainnya (${hidden[column].size})`, rest: true}] : [])];
+  return {axis: names(g.sumbu, g.sumbu_lain, "label"), series: names(g.deret, g.deret_lain, "seri"), value: (x, s) => sums.get(key(x.id, s.id)) ?? null};
+}
+function ink() {
+  const probe = document.body.appendChild(el("i")), read = name => { probe.style.color = `var(--${name})`; return getComputedStyle(probe).color; };
+  const colors = Object.fromEntries(["text", "muted", "line", "panel", "accent", "rest", "s1", "s2", "s3", "s4", "s5", "s6"].map(n => [n, read(n)]));
+  probe.remove();
+  return colors;
+}
+function svgNode(tag, attributes, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attributes).forEach(([k, v]) => node.setAttribute(k, v));
+  if (text != null) node.textContent = text;
+  return node;
+}
+function ticks(low, high) {
+  const raw = (high - low) / 4 || 1, base = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(n => n * base).find(s => s >= raw), list = [];
+  for (let i = Math.floor(low / step); i <= Math.ceil(high / step); i++) list.push(+(i * step).toPrecision(12));
+  return list;
+}
+const wide = (value, size = 7) => String(value).length * size;
+// Kembalikan {svg, marks, find}. marks = titik yang punya tooltip; find(x, y) = nomor titik di bawah kursor.
+function buildChart(a, width, titles = [], type = a.grafik.tipe) {
+  const c = ink(), g = a.grafik, two = g.seri != null, top = titles.length * 20 + (titles.length ? 12 : 0), svg = svgNode("svg", {xmlns: "http://www.w3.org/2000/svg", width, role: "img", "font-family": "Segoe UI, system-ui, sans-serif", "font-size": 12});
+  const draw = {c, svg, width, top: top + 20, time: g.putus != null && (!two || g.waktu), putus: g.putus ?? [], marks: [],
+    text: (x, y, value, extra) => svg.appendChild(svgNode("text", {x, y, fill: c.muted, ...extra}, value)), path: (d, extra) => svg.appendChild(svgNode("path", {d, ...extra}))};
+  titles.forEach((line, i) => draw.text(0, 18 + i * 20, line, i ? {} : {fill: c.text, "font-size": 15, "font-weight": 600}));
+  draw.text(0, top + 14, unitOf(a));
+  let height;
+  if (two) {
+    const data = cells(a), color = new Map(data.series.map((s, i) => [s, s.rest ? c.rest : c["s" + (i + 1)]]));
+    drawLegend(draw, data.series, color);
+    height = type === "bertumpuk" && !g.waktu ? drawStackedRows(draw, data, color) : drawColumns(draw, data, color, type === "bertumpuk");
+  } else {
+    const data = points(a), single = {axis: data, series: [{label: ""}], value: x => x.value};
+    height = type === "garis" ? drawLine(draw, data) : type === "donat" ? drawDonut(draw, data) : type === "tegak" ? drawColumns(draw, single, new Map([[single.series[0], c.accent]]), false) : drawRows(draw, data);
+  }
+  svg.setAttribute("height", height); svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("aria-label", `Grafik ${TYPES[type]}, ${draw.marks.length} nilai, satuan ${unitOf(a)}. Gunakan panah untuk membaca nilai.`);
+  const inside = (x, y) => draw.marks.findIndex(p => x >= p.box[0] && x < p.box[1] && y >= p.box[2] && y < p.box[3]);
+  return {svg, marks: draw.marks, line: type === "garis", find: draw.find ?? inside};
+}
+function drawLegend(d, series, color) {
+  let x = 0, y = d.top + 2;
+  series.forEach(s => {
+    const w = wide(s.label) + 28;
+    if (x && x + w > d.width) { x = 0; y += 20; }
+    d.svg.append(svgNode("rect", {x, y, width: 10, height: 10, rx: 2, fill: color.get(s)}));
+    d.text(x + 15, y + 9, s.label, {fill: d.c.text}); x += w;
+  });
+  d.top = y + 18;
+}
+function drawRows(d, data) {
+  const left = Math.min(d.width * .35, Math.max(...data.map(p => wide(p.label, 7.5))) + 10), right = Math.max(...data.map(p => wide(number.format(p.value)))) + 12;
+  const scale = (d.width - left - right) / (Math.max(...data.map(p => p.value), 0) || 1), height = d.top + data.length * 30 + 10;
+  data.forEach((p, i) => {
+    const y = d.top + 6 + i * 30, w = Math.max(0, p.value * scale), r = Math.min(4, w);
+    d.text(left - 8, y + 14, p.label, {"text-anchor": "end", fill: d.c.text});
+    d.path(`M${left} ${y}h${w - r}q${r} 0 ${r} ${r}v${20 - 2 * r}q0 ${r} ${-r} ${r}h${r - w}z`, {fill: p.rest ? d.c.rest : d.c.accent});
+    d.text(left + w + 6, y + 14, number.format(p.value), {fill: d.c.text});
+    d.marks.push({name: p.label, value: p.value, x: left + w / 2, y, box: [0, d.width, y - 5, y + 25]});
+  });
+  d.path(`M${left} ${d.top + 2}V${height - 4}`, {stroke: d.c.muted});
+  return height;
+}
+function drawStackedRows(d, {axis, series, value}, color) {
+  const totals = axis.map(x => series.reduce((sum, s) => sum + (value(x, s) ?? 0), 0)), scale = ticks(0, Math.max(...totals));
+  const left = Math.min(d.width * .35, Math.max(...axis.map(x => wide(x.label, 7.5))) + 10), end = d.top + axis.length * 30 + 4, x0 = v => left + v / scale.at(-1) * (d.width - left - 24);
+  const every = Math.ceil(scale.length * 52 / (d.width - left));
+  scale.forEach((v, i) => { d.path(`M${x0(v)} ${d.top}V${end}`, {stroke: v ? d.c.line : d.c.muted}); if (i % every === 0) d.text(x0(v), end + 16, compact.format(v), {"text-anchor": "middle"}); });
+  axis.forEach((x, i) => {
+    const y = d.top + 6 + i * 30, shown = series.filter(s => value(x, s) > 0);
+    let sum = 0;
+    d.text(left - 8, y + 14, x.label, {"text-anchor": "end", fill: d.c.text});
+    shown.forEach((s, n) => {
+      const v = value(x, s), from = x0(sum) + (n ? 2 : 0), w = Math.max(1, x0(sum + v) - from), r = n === shown.length - 1 ? Math.min(4, w) : 0;
+      d.path(`M${from} ${y}h${w - r}q${r} 0 ${r} ${r}v${20 - 2 * r}q0 ${r} ${-r} ${r}h${r - w}z`, {fill: color.get(s)});
+      d.marks.push({name: `${x.label}, ${s.label}`, value: v, x: from + w / 2, y, box: [from - 2, from + w, y - 5, y + 25]}); sum += v;
+    });
+  });
+  return end + 24;
+}
+function drawColumns(d, {axis, series, value}, color, stacked) {
+  const slots = axis.flatMap((x, i) => d.putus.includes(i) ? [null, x] : [x]), label = x => d.time ? periodLabel(x.label) : x.label; // null = periode tanpa data
+  const tops = axis.map(x => { const all = series.map(s => value(x, s) ?? 0); return stacked ? all.reduce((p, q) => p + q, 0) : Math.max(...all); });
+  const scale = ticks(0, Math.max(...tops)), left = 48, step = (d.width - left - 8) / slots.length, longest = Math.max(...axis.map(x => wide(label(x), 6.8)));
+  const tilt = !d.time && longest > step - 4, every = d.time ? Math.ceil((longest + 8) / step) : 1, y1 = d.top + 14, y0 = y1 + 190, y = v => y0 - v / scale.at(-1) * (y0 - y1);
+  scale.forEach(v => { d.path(`M${left} ${y(v)}H${d.width - 8}`, {stroke: v ? d.c.line : d.c.muted}); d.text(left - 6, y(v) + 4, compact.format(v), {"text-anchor": "end"}); });
+  const thick = Math.max(2, Math.min(24, stacked ? step * .7 : (step * .8 - 2 * (series.length - 1)) / series.length));
+  const column = (x, from, to, round, fill) => { const h = Math.max(1, from - to), r = round ? Math.min(4, h, thick / 2) : 0; d.path(`M${x} ${from}v${r - h}q0 ${-r} ${r} ${-r}h${thick - 2 * r}q${r} 0 ${r} ${r}v${h - r}z`, {fill}); };
+  slots.forEach((x, i) => {
+    if (!x) return;
+    const center = left + (i + .5) * step, shown = series.filter(s => value(x, s) != null && (!stacked || value(x, s) > 0)), name = s => label(x) + (s.label && ", " + s.label);
+    if (tilt) d.text(center + 4, y0 + 14, x.label, {"text-anchor": "end", transform: `rotate(-40 ${center + 4} ${y0 + 14})`}); else if (i % every === 0) d.text(center, y0 + 18, label(x), {"text-anchor": "middle"});
+    let sum = 0;
+    shown.forEach((s, n) => {
+      const v = value(x, s), fill = x.rest && series.length === 1 ? d.c.rest : color.get(s);
+      if (stacked) {
+        const from = y(sum) - (n ? 2 : 0), to = y(sum + v);
+        column(center - thick / 2, from, to, n === shown.length - 1, fill);
+        d.marks.push({name: name(s), value: v, x: center, y: to, box: [center - step / 2, center + step / 2, to, y(sum)]}); sum += v;
+      } else {
+        const at = center - (series.length * (thick + 2) - 2) / 2 + series.indexOf(s) * (thick + 2), half = series.length === 1 ? step / 2 : thick / 2 + 1;
+        if (v > 0) column(at, y0, y(v), true, fill);
+        if (series.length === 1 && wide(number.format(v)) < step) d.text(center, y(v) - 6, number.format(v), {"text-anchor": "middle", fill: d.c.text});
+        d.marks.push({name: name(s), value: v, x: at + thick / 2, y: y(v), box: [at + thick / 2 - half, at + thick / 2 + half, y1, y0]});
+      }
+    });
+  });
+  return y0 + (tilt ? Math.min(80, longest * .65 + 20) : 28);
+}
+function drawDonut(d, data) {
+  data.sort((p, q) => p.label < q.label ? -1 : 1); // urut abjad, supaya warnanya sama dengan di batang bertumpuk
+  const total = data.reduce((sum, p) => sum + p.value, 0), beside = d.width >= 460, r = 82, hole = 50, cx = beside ? 100 : d.width / 2, cy = d.top + 92, turns = [];
+  const list = beside ? {x: 220, y: cy - data.length * 13} : {x: 8, y: cy + 100}, share = new Intl.NumberFormat("id-ID", {style: "percent", maximumFractionDigits: 1});
+  const at = (turn, radius) => `${cx + radius * Math.sin(turn * 2 * Math.PI)} ${cy - radius * Math.cos(turn * 2 * Math.PI)}`;
+  let sum = 0;
+  data.forEach((p, i) => {
+    const from = sum / total, to = Math.min((sum + p.value) / total, from + .99999), big = to - from > .5 ? 1 : 0, middle = (from + to) / 2, y = list.y + i * 26, fill = d.c["s" + (i + 1)];
+    // Garis tepi sewarna latar = celah 2px antar bagian.
+    if (p.value) d.path(`M${at(from, r)}A${r} ${r} 0 ${big} 1 ${at(to, r)}L${at(to, hole)}A${hole} ${hole} 0 ${big} 0 ${at(from, hole)}Z`, {fill, stroke: d.c.panel, "stroke-width": 2});
+    d.svg.append(svgNode("rect", {x: list.x, y: y + 2, width: 10, height: 10, rx: 2, fill}));
+    d.text(list.x + 16, y + 11, `${p.label}: ${number.format(p.value)} (${share.format(p.value / total)})`, {fill: d.c.text});
+    d.marks.push({name: p.label, value: p.value, x: cx + 66 * Math.sin(middle * 2 * Math.PI), y: cy - 66 * Math.cos(middle * 2 * Math.PI)}); turns.push(to); sum += p.value;
+  });
+  d.text(cx, cy - 4, "total tampil", {"text-anchor": "middle"}); d.text(cx, cy + 14, compact.format(total), {"text-anchor": "middle", fill: d.c.text, "font-size": 15, "font-weight": 600});
+  d.find = (x, y) => { const far = Math.hypot(x - cx, y - cy), turn = (Math.atan2(x - cx, cy - y) / 2 / Math.PI + 1) % 1; return far < hole || far > r ? -1 : turns.findIndex(to => turn < to); };
+  return Math.max(cy + 96, list.y + data.length * 26 + 4);
+}
+function drawLine(d, data) {
+  const values = data.map(p => p.value).filter(v => v != null), high = Math.max(...values), low = Math.min(...values), marks = d.marks, height = d.top + 230;
+  const scale = ticks(low > high * .6 ? low : Math.min(0, low), high), y0 = height - 28, y1 = d.top + 14, left = 48, right = 16;
+  const place = data.map((_, i) => i + d.putus.filter(gap => gap <= i).length); // periode kosong diberi jarak
+  const x = i => left + 8 + place[i] * (d.width - left - right - 8) / place.at(-1), y = v => y0 - (v - scale[0]) / (scale.at(-1) - scale[0]) * (y0 - y1);
+  if (scale[0] > 0) d.text(d.width - right, d.top - 6, "sumbu tidak mulai dari nol", {"text-anchor": "end"});
+  scale.forEach(v => { d.path(`M${left} ${y(v)}H${d.width - right}`, {stroke: d.c.line}); d.text(left - 6, y(v) + 4, compact.format(v), {"text-anchor": "end"}); });
+  const every = Math.ceil((place.at(-1) + 1) / Math.max(2, Math.floor((d.width - left) / 52)));
+  let path = "", open = false;
+  data.forEach((p, i) => {
+    if (i % every === 0) d.text(Math.min(x(i), d.width - wide(periodLabel(p.label), 6.4) / 2), height - 8, periodLabel(p.label), {"text-anchor": "middle"});
+    if (p.value == null) { open = false; return; }
+    path += `${open && !d.putus.includes(i) ? "L" : "M"}${x(i)} ${y(p.value)}`; open = true;
+    marks.push({name: periodLabel(p.label), value: p.value, x: x(i), y: y(p.value)});
+  });
+  d.path(path, {fill: "none", stroke: d.c.accent, "stroke-width": 2, "stroke-linejoin": "round"});
+  marks.forEach(p => d.svg.append(svgNode("circle", {cx: p.x, cy: p.y, r: 4, fill: d.c.accent, stroke: d.c.panel, "stroke-width": 2})));
+  // Hanya titik tertinggi dan terakhir yang diberi angka; sisanya lewat tooltip dan tabel.
+  const peak = marks.find(p => p.value === high), last = marks.at(-1);
+  // Label terakhir pindah ke bawah, atau tidak ditulis, bila menabrak garis.
+  const hit = (p, at) => marks.some(q => q !== p && p.x - q.x < 95 && q.y > at - 18 && q.y < at + 8);
+  new Set([peak, last]).forEach(p => { const at = p === peak || !hit(p, p.y - 10) ? p.y - 10 : p.y + 20; if (p === peak || (Math.abs(p.x - peak.x) > 95 && !hit(p, at) && at < y0)) d.text(Math.min(p.x, d.width - 2), at, number.format(p.value), {"text-anchor": p.x > d.width - 60 ? "end" : "middle", fill: d.c.text, "font-weight": 600}); });
+  d.find = px => marks.reduce((best, p, i) => Math.abs(p.x - px) < Math.abs(marks[best].x - px) ? i : best, 0);
+  return height;
+}
+function drawChart(a, type) {
+  const box = el("div", null, "chart"), width = Math.round(Math.max(240, Math.min(640, $("messages").clientWidth * .94 - 62))), {svg, marks, line, find} = buildChart(a, width, [], type), tip = el("div", null, "tip");
+  const cursor = svgNode("path", {stroke: ink().muted, "stroke-dasharray": "3 3", fill: "none"});
+  let at = -1;
+  tip.hidden = true; svg.tabIndex = 0; svg.append(cursor); box.append(svg, tip);
+  const point = i => {
+    at = i; const p = marks[i]; tip.hidden = !p; cursor.setAttribute("d", p && line ? `M${p.x} 30V${svg.getAttribute("height") - 28}` : "");
+    if (!p) return;
+    tip.textContent = `${p.name}: ${number.format(p.value)} ${unitOf(a)}`;
+    tip.style.left = Math.max(0, Math.min(width - tip.offsetWidth, p.x - tip.offsetWidth / 2)) + "px"; tip.style.top = Math.max(0, p.y - tip.offsetHeight - 10) + "px";
+  };
+  svg.onpointermove = e => { const r = svg.getBoundingClientRect(); point(find(e.clientX - r.left, e.clientY - r.top)); };
+  svg.onpointerleave = svg.onblur = () => point(-1);
+  svg.onkeydown = e => { const move = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key]; if (move) { e.preventDefault(); point(Math.max(0, Math.min(marks.length - 1, at + move))); } };
+  return box;
+}
+function save(href, name) { const link = el("a"); link.href = href; link.download = name; link.click(); }
+const fileName = (m, kind) => `${m.jawaban.metrik}_${m.waktu.slice(0, 10)}_${m.id}.${kind}`;
+function savePng(m) {
+  const a = m.jawaban, parts = a.pesan.split(" | "), {svg} = buildChart(a, 760, [parts[0], parts.slice(1).join(" · ")], m.tipe), w = 792, h = +svg.getAttribute("height") + 32, image = new Image();
+  image.onload = () => {
+    const canvas = el("canvas"), draw = canvas.getContext("2d"); canvas.width = w * 2; canvas.height = h * 2;
+    draw.scale(2, 2); draw.fillStyle = ink().panel; draw.fillRect(0, 0, w, h); draw.drawImage(image, 16, 16);
+    save(canvas.toDataURL("image/png"), fileName(m, "png"));
+  };
+  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}
+function saveCsv(m) {
+  // Titik koma dan koma desimal: format yang langsung terbaca Excel berbahasa Indonesia.
+  const cell = v => v == null ? "" : typeof v === "number" ? String(v).replace(".", ",") : `"${String(v).replaceAll('"', '""')}"`;
+  const text = [resultTable(m.jawaban).kolom, ...resultTable(m.jawaban).baris].map(r => r.map(cell).join(";")).join("\r\n");
+  save("data:text/csv;charset=utf-8,%EF%BB%BF" + encodeURIComponent(text), fileName(m, "csv"));
+}
+function drawResult(m) {
+  const a = m.jawaban, box = el("div"), kind = a.grafik?.tipe, table = makeTable(resultTable(a), resultTotal(a));
+  if (kind === "angka") box.append(el("p", `${show(a.tabel.baris[0][a.grafik.nilai])} ${unitOf(a)}`, "big"));
+  if (!TYPES[kind]) { box.append(table); return box; }
+  const start = performance.now(), bar = el("div", null, "switch"), head = el("div", null, "charthead"), picker = el("select"), kinds = a.grafik.pilihan ?? [kind];
+  let chart = drawChart(a, m.tipe);
+  const view = name => {
+    m.tampilan = name; chart.hidden = name !== "Grafik"; table.hidden = name !== "Tabel"; picker.hidden = name !== "Grafik" || kinds.length < 2;
+    [...bar.children].forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
+  };
+  ["Grafik", "Tabel"].forEach(name => bar.append(action(name, () => view(name))));
+  kinds.forEach(name => picker.append(new Option(TYPES[name], name)));
+  picker.value = m.tipe || kind; picker.setAttribute("aria-label", "Tipe grafik");
+  picker.onchange = () => { m.tipe = picker.value; const next = drawChart(a, m.tipe); chart.replaceWith(next); chart = next; };
+  head.append(bar, picker); box.append(head, chart, table); view(m.tampilan || "Grafik");
+  m.gambar_ms = performance.now() - start;
+  return box;
+}
+
+function drawReply(m) {
+  const a = m.jawaban, box = el("div", null, "reply" + (m.id === selected ? " chosen" : "")), metric = info.metrik.find(x => x.id === a.metrik);
+  box.dataset.id = m.id;
+  if (a.status === "ok" && a.tabel) {
+    box.append(el("p", metric?.nama ?? "", "title"), drawResult(m));
+    const facts = el("dl", null, "facts"), fact = (k, v) => facts.append(el("dt", k), el("dd", v));
+    fact("periode", a.periode.join(", ") || "tidak disebut, memakai data terbaru");
+    if (a.posisi_data.length) fact("posisi data", a.banding?.posisi.length ? a.banding.posisi.join(", ") : a.posisi_data.length === 1 ? "per " + a.posisi_data[0] : `${a.posisi_data.length} tanggal, lihat tabel`);
+    const filters = a.pesan.split(" | ").slice(1).filter(p => !/^(periode|posisi data):/.test(p));
+    if (filters.length) fact("hanya untuk", filters.join(", "));
+    if (a.definisi) fact("cara hitung", a.definisi);
+    if (m.pilihan) fact("pilihanmu", m.pilihan.label);
+    if (a.kebiasaan) fact("memakai", `pilihanmu yang biasa (${a.kebiasaan}). Bisa dihapus di Memory saya.`);
+    if (a.grafik && !a.grafik.tipe) fact("grafik", a.grafik.aturan);
+    if (a.banding) fact("selisih", "periode yang lebih baru dikurangi yang lebih lama");
+    if (Object.keys(a.koreksi ?? {}).length) fact("dibaca sebagai", Object.entries(a.koreksi).map(([from, to]) => `${from} → ${to}`).join(", "));
+    if (a.catatan) fact("catatan", a.catatan);
+    box.append(facts);
+  } else if (a.status === "definisi") {
+    box.append(el("p", a.pesan));
+    if (metric) box.append(grid(["", ""], definitionRows(metric).slice(1)));
+  } else {
+    const where = m.ukuran.berhenti_di && a.status !== "tanpa_llm" ? `${a.status === "gagal" ? "Gagal" : "Ditolak"} di ${m.ukuran.berhenti_di}: ` : "";
+    box.append(el("p", where + a.pesan));
+  }
+  if (a.status === "klarifikasi" && !m.pilihan) {
+    const choices = el("div", null, "choices");
+    a.klarifikasi.opsi.forEach(o => choices.append(action(o.label, () => choose(m, o.id))));
+    choices.append(action("Bukan semuanya, saya tulis ulang", () => { $("question").value = m.proses || ""; $("question").focus(); }));
+    box.append(choices);
+  }
+  if (a.alternatif?.length) {
+    const choices = el("div", null, "choices");
+    choices.append(el("span", "Apakah maksudmu:", "muted"));
+    a.alternatif.forEach((name, i) => choices.append(action(name, () => choose(m, a.alternatif_id[i]))));
+    box.append(choices);
+  }
+  box.append(timeLine(m.ukuran));
+  const actions = el("div", null, "actions");
+  actions.append(action("Lihat log", () => select(m.id, true), "link"));
+  if (metric) actions.append(action("Lihat definisi", () => showDefinition(metric), "link"));
+  if (a.status === "ok" && a.tabel) {
+    if (TYPES[a.grafik?.tipe]) actions.append(action("Unduh PNG", () => savePng(m), "link"));
+    actions.append(action("Unduh CSV", () => saveCsv(m), "link"));
+  }
+  if (m.salah) actions.append(el("span", "Ditandai salah" + (m.salah.alasan ? ": " + m.salah.alasan : ""), "muted"));
+  else if (a.status === "ok") actions.append(action("Jawaban salah", () => askWrong(m), "link"));
+  box.append(actions);
+  return box;
+}
+function drawMessages(waiting) {
+  const nodes = messages.flatMap(m => [el("div", m.pertanyaan, "mine"), drawReply(m)]);
+  if (!nodes.length && !waiting) nodes.push(el("p", "Tanyakan angka per cabang, wilayah, atau produk. Contoh: Berapa outstanding cabang Melati Maret 2026?", "muted"));
+  $("messages").replaceChildren(...nodes);
+}
+function toBottom() { $("messages").parentElement.scrollTop = 1e9; }
+async function select(id, jump) {
+  selected = id;
+  document.querySelectorAll(".reply").forEach(r => r.classList.toggle("chosen", +r.dataset.id === id));
+  if (jump) pane("logPane");
+  await drawLog();
+}
+async function process(path, body, question, replaceId) {
+  if (busy) return;
+  busy = true; $("send").disabled = true;
+  const start = performance.now(), code = Math.random().toString(36).slice(2), current = session.id;
+  const wait = el("div", "Memproses…", "reply muted");
+  if (question) $("messages").append(el("div", question, "mine"));
+  $("messages").append(wait); toBottom();
+  const timer = setInterval(async () => {
+    try { const p = await api("/api/progres?kode=" + code); wait.textContent = `Memproses tahap ${p.nomor}/8 ${p.tahap}… ${seconds(performance.now() - start)}`; } catch { /* hanya tampilan */ }
+  }, 350);
+  try {
+    const data = await api(path, {...body, kode: code}), m = data.pesan;
+    if (session.id !== current) return;
+    messages = replaceId ? messages.map(x => x.id === replaceId ? m : x) : [...messages, m];
+    selected = m.id; drawMessages(); toBottom();
+    await new Promise(done => requestAnimationFrame(() => setTimeout(done)));
+    m.ukuran = (await api("/api/waktu", {pesan: m.id, ms: performance.now() - start, grafik_ms: m.gambar_ms ?? null})).ukuran;
+    drawMessages(); toBottom(); await drawLog();
+    const fresh = await api("/api/sesi/isi?id=" + current);
+    $("sessionName").textContent = fresh.sesi.nama; drawStats(fresh.statistik); await loadSessions(current);
+  } catch (error) { drawMessages(); $("messages").append(el("div", "Gagal: " + error.message, "reply lambat")); toBottom(); if (question && !replaceId) $("question").value = question; }
+  finally { clearInterval(timer); busy = false; $("send").disabled = false; }
+}
+function choose(m, option) {
+  const tunggu_ms = Math.max(0, Date.now() - new Date(m.waktu).getTime());
+  process("/api/pilih", {pesan: m.id, pilihan: option, tunggu_ms}, null, m.jawaban.status === "klarifikasi" ? m.id : null);
+}
+$("form").onsubmit = event => {
+  event.preventDefault();
+  const text = $("question").value.trim();
+  if (!text || busy) return;
+  $("question").value = "";
+  process("/api/tanya", {sesi: session.id, pertanyaan: text}, text);
+};
+$("question").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
+
+// --- log teknis ---
+let records = [];
+async function drawLog() {
+  const m = messages.find(x => x.id === selected), list = m ? await api("/api/log?id=" + m.run_id) : [];
+  if ((m?.id ?? null) === selected) drawRecords(list);
+}
+function pretty(value) {
+  if (value === "" || value == null || (typeof value === "object" && !Object.keys(value).length)) return "-";
+  if (typeof value === "object") return JSON.stringify(value, null, 2);
+  if (/^\s*[{[]/.test(value)) { try { return JSON.stringify(JSON.parse(value), null, 2); } catch { /* tampilkan apa adanya */ } }
+  return String(value);
+}
+function drawRecords(list) {
+  records = list;
+  const nodes = list.map(r => {
+    const box = el("details", null, "stage"), sum = el("summary");
+    sum.append(el("span", r.tahap, "muted"), el("strong", r.nama), el("span", r.status, r.status), el("span", r.status === "DILEWATI" || typeof r.tahap === "string" ? "" : r.ms >= 1000 ? seconds(r.ms) : number.format(r.ms) + " ms", "muted num"));
+    if (r.alasan) sum.append(el("span", r.alasan, "why"));
+    box.append(sum);
+    const body = el("div", null, "body");
+    Object.entries(r.detail).forEach(([key, value]) => body.append(el("div", key, "key"), value?.kolom && value?.baris ? makeTable(value) : el("pre", pretty(value))));
+    if (body.children.length) box.append(body);
+    box.open = r.status === "DITOLAK" || r.status === "GAGAL" || r.tahap === "5a";
+    return box;
+  });
+  if (list.length) {
+    const total = list.reduce((sum, r) => sum + r.ms, 0), llm = list.find(r => r.tahap === 5).ms, foot = el("div", null, "pad"), bar = el("div", null, "share");
+    list.filter(r => r.ms > 0).forEach(r => { const part = el("i", null, r.tahap === 5 ? "llm" : ""); part.style.width = 100 * r.ms / total + "%"; part.title = `${r.nama} ${number.format(r.ms)} ms`; bar.append(part); });
+    foot.append(el("div", `Semua tahap ${seconds(total)}: LLM ${seconds(llm)}, lokal ${seconds(total - llm)}`, "muted"), bar);
+    nodes.push(foot);
+  } else nodes.push(el("p", "Log muncul di sini setelah ada pertanyaan.", "muted pad"));
+  $("log").replaceChildren(...nodes);
+}
+function speedRows(s) {
+  return [["semua", s.semua], ["lewat LLM", s.jalur_llm], ["tanpa LLM", s.jalur_lokal]].filter(x => x[1])
+    .map(([name, v]) => [name, v.n, seconds(v.rata), seconds(v.p50), seconds(v.p95)]);
+}
+function drawStats(s) {
+  const nodes = [el("h2", "Statistik sesi")];
+  if (s.pertanyaan) {
+    const share = n => `${n} (${number.format(100 * n / s.pertanyaan)}%)`;
+    nodes.push(grid(["jalur", "n", "rata-rata", "p50", "p95"], speedRows(s)), grid(["ukuran", "jumlah"], [
+      ["pertanyaan", String(s.pertanyaan)], ["dari memory", share(s.dari_memory)], ["dari cache pola", share(s.dari_cache)],
+      ["panggilan LLM dihemat", String(s.llm_dihemat)], ["bertanya balik", share(s.bertanya_balik)],
+      ["berhenti per tahap", Object.entries(s.ditolak_per_tahap).map(([k, v]) => `${k} ${v}`).join(", ") || "-"],
+      ["token masuk / keluar", `${number.format(s.token_masuk)} / ${number.format(s.token_keluar)}`], ["biaya", "Rp" + number.format(s.rupiah)], ["entri memory pengguna", String(s.entri_memory)]]));
+    if (s.pertanyaan >= 5 && s.persen_bertanya > info.batas_persen_bertanya) nodes.push(el("p", `Temuan: sistem terlalu sering bertanya balik (batas ${info.batas_persen_bertanya}%).`, "sedang"));
+  } else nodes.push(el("p", "Belum ada pertanyaan.", "muted"));
+  $("stats").replaceChildren(...nodes);
+}
+$("copy").onclick = async () => { await navigator.clipboard.writeText(JSON.stringify(records, null, 2)); $("copy").textContent = "Tersalin"; setTimeout(() => $("copy").textContent = "Salin JSON", 1500); };
+
+// --- dialog ---
+function openDialog(title, ...nodes) { $("dialogTitle").textContent = title; $("dialogBody").replaceChildren(...nodes); if (!$("dialog").open) $("dialog").showModal(); }
+$("close").onclick = () => $("dialog").close();
+function form(label, value, button, run) {
+  const box = el("form", null, "inline"), input = el("input"), error = el("p", "", "lambat"); input.value = value; input.setAttribute("aria-label", label); input.style.flex = "1"; input.maxLength = 300;
+  box.append(input, el("button", button, "main"));
+  box.onsubmit = async e => { e.preventDefault(); try { await run(input.value); $("dialog").close(); } catch (x) { error.textContent = x.message; } };
+  return [el("p", label), box, error];
+}
+$("rename").onclick = () => openDialog("Ubah nama sesi", ...form("Nama sesi", session.nama, "Simpan", async nama => { await api("/api/sesi/ubah", {id: session.id, nama}); await openSession(session.id); }));
+$("remove").onclick = () => openDialog("Hapus sesi", el("p", `Hapus sesi "${session.nama}" beserta percakapannya? Catatan di audit log tetap ada.`), action("Hapus sesi", async () => { await api("/api/sesi/hapus", {id: session.id}); $("dialog").close(); await changeUser(); }, "main"));
+function askWrong(m) {
+  openDialog("Jawaban salah", ...form("Apa yang salah? (boleh kosong)", "", "Tandai salah", async alasan => {
+    await api("/api/salah", {pesan: m.id, alasan}); m.salah = {alasan}; drawMessages();
+  }), el("p", "Pola jawaban ini tidak akan dipakai lagi dari memory atau cache. Pertanyaan berikutnya akan dikirim ulang ke LLM.", "muted"));
+}
+function showDefinition(m) {
+  openDialog(m.nama, grid(["", ""], [...definitionRows(m), ["hak akses", m.grup_akses.join(", ")],
+    ["pemilik bisnis", m.pemilik_bisnis === "[__]" ? "belum diisi" : m.pemilik_bisnis], ["laporan acuan", m.laporan_acuan === "[__]" ? "belum diisi" : m.laporan_acuan]]));
+}
+const metricName = id => info.metrik.find(m => m.id === id)?.nama ?? id;
+function drawMemory(data) {
+  const user = $("user").value, change = body => api("/api/memory", {pengguna: user, ...body}).then(drawMemory).catch(e => { note.textContent = e.message; });
+  const note = el("p", "", "lambat"), nodes = [el("p", "Hanya berisi pola dengan placeholder, tanpa nama cabang atau angka. Tidak pernah dikirim ke LLM.", "muted"), note, el("h3", "Pola pertanyaan")];
+  nodes.push(data.entri.length ? grid(["pola", "metrik", "asal", "dipakai", "status", ""], data.entri.map(e => {
+    const buttons = el("div", null, "actions"); buttons.append(action("Hapus", () => change({aksi: "hapus", jenis: "entri", kunci: e.kunci}), "link"));
+    if (e.status === "aktif") buttons.append(action("Usulkan ke global", () => change({aksi: "usulkan", kunci: e.kunci}).then(() => { if (!note.textContent) $("dialogBody").prepend(el("p", "Usulan terkirim, menunggu persetujuan Squad Reporting.", "cepat")); }), "link"));
+    return [e.kunci, metricName(e.metrik), ORIGIN[e.sumber] ?? e.sumber, e.dipakai, e.status, buttons];
+  })) : el("p", "Belum ada. Pola tersimpan setelah pertanyaan berhasil dijawab.", "muted"), el("h3", "Pilihan saat ditanya balik"));
+  nodes.push(data.pilihan.length ? grid(["pola", "pilihan", "berturut-turut", ""], data.pilihan.map(p => [p.kunci, p.label, p.berturut, action("Hapus", () => change({aksi: "hapus", jenis: "pilihan", kunci: p.kunci}), "link")])) : el("p", `Belum ada. Setelah ${data.ingat_setelah} kali memilih hal yang sama, sistem tidak bertanya lagi.`, "muted"), el("h3", "Istilah pribadi"));
+  if (data.istilah.length) nodes.push(grid(["istilah", "berarti", "dipakai", ""], data.istilah.map(t => [t.istilah, metricName(t.metrik), t.dipakai, action("Hapus", () => change({aksi: "hapus", jenis: "istilah", kunci: t.istilah}), "link")])));
+  const box = el("form", null, "inline"), term = el("input"), metric = el("select"); term.placeholder = "mis. duit nyangkut"; term.setAttribute("aria-label", "Istilah"); metric.setAttribute("aria-label", "Metrik");
+  metric.append(...info.metrik.filter(m => m.status === "tervalidasi").map(m => new Option(m.nama, m.id)));
+  box.append(term, el("span", "berarti"), metric, el("button", "Tambah istilah")); box.onsubmit = e => { e.preventDefault(); change({aksi: "istilah", istilah: term.value, metrik: metric.value}); };
+  nodes.push(box, el("h3", "Hapus semua"), action("Hapus semua memory saya", e => { const b = e.target; if (b.dataset.sure) change({aksi: "hapus_semua"}); else { b.dataset.sure = 1; b.textContent = "Klik sekali lagi untuk menghapus"; } }));
+  openDialog("Memory saya", ...nodes);
+}
+$("openMemory").onclick = () => api("/api/memory?pengguna=" + $("user").value).then(drawMemory);
+async function drawGlobal(list) {
+  const words = await api("/api/sinonim");
+  const decide = (id, setuju) => api("/api/usulan", {pengguna: $("user").value, id, setuju}).then(drawGlobal);
+  openDialog("Persetujuan memory global", el("p", "Pola yang disetujui berlaku untuk semua pengguna. Hak akses metrik tetap diperiksa tiap kali dipakai.", "muted"), list.length ? grid(["pola", "metrik", "asal", "pengguna", "% akses", "status", ""], list.map(p => {
+    const buttons = el("div", null, "actions");
+    if (p.status !== "disetujui") buttons.append(action("Setujui", () => decide(p.id, true), "link"));
+    if (p.status !== "ditolak") buttons.append(action(p.status === "disetujui" ? "Cabut" : "Tolak", () => decide(p.id, false), "link"));
+    return [p.kunci, metricName(p.metrik), p.asal, p.pengguna, p.persen, p.status + (p.oleh ? ` oleh ${p.oleh}, ${new Date(p.diputuskan * 1000).toLocaleString("id-ID")}` : ""), buttons];
+  })) : el("p", "Belum ada usulan.", "muted"), el("h3", "Calon sinonim"), el("p", "Kata yang belum resmi dan dipilih user lewat tombol saran. Pemilik bisnis memutuskan mana yang ditambahkan ke kamus metrik.", "muted"),
+    words.length ? grid(["kata", "dimaksud sebagai", "dipilih", "pengguna"], words.map(w => [w.istilah, metricName(w.metrik), w.dipilih, w.pengguna])) : el("p", "Belum ada.", "muted"));
+}
+$("openGlobal").onclick = () => api("/api/usulan").then(drawGlobal);
+$("openEval").onclick = async () => {
+  const data = await api("/api/uji"), nodes = [el("h3", "Kecepatan semua sesi"), el("p", "Target: tanpa LLM di bawah 1 detik; lewat LLM p50 maksimal 3 detik dan p95 maksimal 6 detik.", "muted")];
+  const rows = speedRows(data.kecepatan);
+  nodes.push(rows.length ? grid(["jalur", "n", "rata-rata", "p50", "p95"], rows) : el("p", "Belum ada pertanyaan.", "muted"), el("h3", "Evaluasi soal dengan jawaban kunci"));
+  nodes.push(data.evaluasi.length ? grid(["waktu", "model", "data", "akurasi %", "termasuk gagal %", "penolakan benar %", "LLM p50", "LLM p95"], data.evaluasi.map(e => {
+    const r = e.ringkasan; return [e.waktu.slice(0, 16).replace("T", " "), e.model, e.data, r.akurasi_persen, r.akurasi_termasuk_gangguan_persen, r.penolakan_benar_persen, ...(e.ulang ? ["tidak dipanggil", "-"] : [seconds(r.llm_p50_ms), seconds(r.llm_p95_ms)])]; })) : el("p", "Belum ada hasil.", "muted"), el("p", "Jalankan ulang lewat terminal: python eval/run_eval.py", "muted"));
+  openDialog("Uji", ...nodes);
+};
+
+// --- pengaturan sesi ---
+$("toggleOptions").onclick = () => { $("options").hidden = !$("options").hidden; $("toggleOptions").setAttribute("aria-expanded", !$("options").hidden); };
+const saveOption = opsi => api("/api/sesi/ubah", {id: session.id, opsi}).then(s => { session = s; });
+document.querySelectorAll("[data-option]").forEach(box => box.onchange = () => saveOption({[box.dataset.option]: box.checked}));
+$("model").onchange = () => saveOption({model: $("model").value});
+$("clearCache").onclick = async () => { $("optionNote").textContent = `${(await api("/api/cache/hapus", {})).dihapus} pola dihapus.`; };
+let resizing;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (!busy) drawMessages(); }, 200); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!busy) drawMessages(); });
+$("newSession").onclick = newSession; $("search").oninput = () => loadSessions(); $("user").onchange = changeUser;
+
+(async () => {
+  info = await api("/api/info");
+  $("today").textContent = `Data fiktif. Tanggal acuan ${info.tanggal_acuan}.` + (info.masking ? " Masking aktif." : "");
+  $("user").append(...info.pengguna.map(u => new Option(`${u.nama} (${u.grup})`, u.id)));
+  $("model").append(...info.model.map(m => new Option(m, m)));
+  $("question").maxLength = info.batas_tanya;
+  const saved = localStorage.getItem("pengguna");
+  if (info.pengguna.some(u => u.id === saved)) $("user").value = saved;
+  pane("chatPane"); await changeUser();
+})().catch(error => $("messages").replaceChildren(el("div", "Halaman gagal dimuat: " + error.message, "reply lambat")));
+</script>
+</body>
+</html>
