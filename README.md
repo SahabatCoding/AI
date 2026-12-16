@@ -15,7 +15,7 @@ py -3.14 -m venv .venv
 Opsi CLI: `--quiet` (satu baris per tahap), `--json-log` (simpan ke `logs/<tanggal>.jsonl`),
 `--grup keuangan` (ganti hak akses). Tanpa pertanyaan = mode tanya berulang.
 
-API key dibaca dari environment variable `TOKENKU_API_KEY` . Jangan tulis key di file.
+API key dibaca dari environment variable `TOKENKU_API_KEY`, base URL dari `TOKENKU_BASE_URL`. Jangan tulis keduanya di file.
 
 ## Halaman chat
 

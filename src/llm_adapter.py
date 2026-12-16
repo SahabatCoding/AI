@@ -117,6 +117,10 @@ def _request(payload_json, config, meta):
     if not key:
         raise LLMError(f"Environment variable {config['api_key_env']} belum diisi. "
                        "Isi dulu, lalu buka ulang terminal.")
+    base_url = os.environ.get(config["base_url_env"])
+    if not base_url:
+        raise LLMError(f"Environment variable {config['base_url_env']} belum diisi. "
+                       "Isi dulu, lalu buka ulang terminal.")
     options = {}
     if config["response_format"]:
         options["response_format"] = {"type": config["response_format"]}
@@ -124,7 +128,7 @@ def _request(payload_json, config, meta):
         options["reasoning_effort"] = config["reasoning_effort"]
     if config["temperature"] is not None:
         options["temperature"] = config["temperature"]
-    client = _client(key, config["base_url"], config["timeout_detik"])
+    client = _client(key, base_url, config["timeout_detik"])
     try:
         response = client.chat.completions.create(
             model=config["model"], max_tokens=config["max_tokens"],

@@ -1,10 +1,10 @@
-# API key TIDAK ditulis di sini, hanya nama environment variable-nya.
+# API key dan base URL TIDAK ditulis di sini, hanya nama environment variable-nya.
 batas_total_detik: 10             # total satu pertanyaan; lewat dari ini dijawab "tidak bisa menjawab"
 log_masking: false                # true = nilai asli disamarkan di log; WAJIB true bila memakai data asli
 
 llm:
   penyedia: tokenku
-  base_url: https://api.tokenku.ai.id/qzshq2q8rq12/v1/pkg_x2zuxrl23ub01nfv   # ganti, minta ke pemilik proyek
+  base_url_env: TOKENKU_BASE_URL  # isi URL-nya di environment variable, minta ke pemilik proyek
   api_key_env: TOKENKU_API_KEY
   model: deepseek-v4-1-flash      # pembanding: deepseek-v4-pro
   model_pilihan:                  # pilihan di halaman web, beserta pengali token TokenKu
