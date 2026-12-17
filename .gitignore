@@ -5,3 +5,5 @@ logs/
 data/*.db
 eval/*.db
 .env
+issue.md
+req.txt
