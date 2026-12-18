@@ -1,6 +1,7 @@
 """Memeriksa balasan LLM. Balasan LLM dianggap tidak tepercaya sampai lolos semua cek di sini.
 
-Tidak ada perbaikan atau pengulangan otomatis: salah = ditolak.
+Tidak ada perbaikan atau pengulangan otomatis: salah = ditolak. Satu-satunya normalisasi: membuang satu
+pembungkus Markdown yang meliputi seluruh balasan (`unwrap_fence`); isinya tetap diperiksa penuh.
 """
 import json
 import re
@@ -9,8 +10,23 @@ from datetime import date, timedelta
 import jsonschema
 
 from common import StageStop
+from lexicon import UNCLEAR_STOP, check_mappings
 from metric_filter import NO_DEFINITION
-from payload import load_schema
+from payload import load_schema, term_output_schema
+
+
+# Satu pembungkus ```json ... ``` (atau ``` ... ```) yang meliputi SELURUH balasan. Teks di luar pembungkus,
+# pembungkus ganda/bersarang, atau pembungkus di tengah teks tidak cocok, jadi tetap ditolak sebagai bukan JSON.
+FENCE_RE = re.compile(r"\A[ \t\r\n]*```(?:json)?[ \t]*\r?\n(?P<body>.*?)\r?\n[ \t]*```[ \t\r\n]*\Z",
+                      re.DOTALL | re.IGNORECASE)
+
+
+def unwrap_fence(raw):
+    """(isi, True) bila `raw` persis satu pembungkus Markdown JSON; selain itu (raw, False). Isi tidak diubah."""
+    match = FENCE_RE.match(raw) if isinstance(raw, str) else None
+    if not match or "```" in match["body"]:
+        return raw, False
+    return match["body"], True
 
 
 def covers_whole_units(period, grain):
@@ -27,22 +43,45 @@ class SpecValidator:
     def __init__(self):
         self.schema = load_schema("query_spec.schema.json")
 
-    def validate(self, raw, found, placeholders, checks=None):
-        """Kembalikan spec yang sah. `checks` diisi cek yang sudah lolos, untuk log."""
+    def validate(self, raw, found, placeholders, checks=None, terms=None):
+        """Kembalikan spec yang sah. `checks` diisi cek yang sudah lolos, untuk log.
+
+        `terms` = {"sent": [istilah], "sanitizer": ..., "instructions": {arti: syarat}} bila payload memuat
+        istilah baru. Pemetaannya divalidasi dulu dan hasilnya ditaruh di spec["istilah"] sebagai
+        {kata: (arti, jenis)}. Tanpa `terms`, kunci `istilah` ditolak skema.
+        """
         checks = checks if checks is not None else []
 
         def reject(message):
             raise StageStop(f"Balasan AI ditolak: {message} Coba tulis ulang pertanyaannya.", "spec_tidak_valid")
 
+        raw, unwrapped = unwrap_fence(raw)
+        if unwrapped:
+            checks.append("pembungkus Markdown dibuang")
         try:
             spec = json.loads(raw)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, TypeError):
             reject("bukan JSON yang sah.")
+        if terms and isinstance(spec, dict) and not spec.get("istilah"):
+            # Setiap istilah baru wajib dipetakan; tidak ada pemetaan yang dibuat sistem sebagai pengganti.
+            reject(f"istilah {', '.join(terms['sent'])} tidak dipetakan.")
         try:
-            jsonschema.validate(spec, self.schema)
+            jsonschema.validate(spec, term_output_schema(self.schema, terms["sent"]) if terms else self.schema)
         except jsonschema.ValidationError as error:
             reject(f"tidak sesuai skema ({error.message[:150]}).")
         checks.append("JSON Schema")
+
+        if terms:
+            try:
+                mapped = check_mappings(spec, terms["sent"], terms["sanitizer"], terms["instructions"],
+                                        terms["allowed"])
+            except ValueError as error:
+                reject(f"pemetaan istilah ditolak: {error}")
+            unclear = [term for term, (meaning, _) in mapped.items() if not meaning]
+            if unclear:  # D5: tetap status clarify; user diminta menulis ulang, tidak ada yang disimpan
+                raise StageStop(UNCLEAR_STOP.format(term=unclear[0]), "klarifikasi_istilah")
+            spec["istilah"] = mapped
+            checks.append("pemetaan istilah")
 
         if spec["status"] == "unknown":
             raise StageStop(NO_DEFINITION, "belum_ada_definisi", [m["nama"] for m, _ in found.candidates[:3]])
@@ -98,4 +137,13 @@ class SpecValidator:
                 if name.startswith("periode_") and not covers_whole_units(placeholders[name], spec["time_grain"]):
                     reject(f"rincian per {spec['time_grain']} lebih besar dari periode yang diminta.")
         checks.append("rincian waktu sesuai periode")
+
+        for term, (meaning, kind) in (spec.get("istilah") or {}).items():
+            need = terms["instructions"].get(meaning) if kind == "instruksi" else None
+            if need == "rincian" and not (spec["group_by"] or spec["time_grain"]):
+                reject(f"istilah '{term}' meminta rincian, tetapi query spec tidak merinci apa pun.")
+            if need and need != "rincian" and spec["time_grain"] != need:
+                reject(f"istilah '{term}' meminta rincian per {need}, tetapi query spec berbeda.")
+        if spec.get("istilah"):
+            checks.append("instruksi istilah sesuai query spec")
         return spec

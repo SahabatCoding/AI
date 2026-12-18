@@ -36,7 +36,9 @@ def make(db_path, tmp_path):
 
         def ask(question, choice=None, group=None):
             ask.trace = Trace("silent", audit_path=tmp_path / "audit.db")
-            return runner.run(question, ask.trace, group, "uji-1", choice)
+            # Grup tidak boleh diklaim klien: pakai pengguna uji yang memang terdaftar di grup itu.
+            user = next(u["id"] for u in config["pengguna"] if u["grup"] == group) if group else "uji-1"
+            return runner.run(question, ask.trace, group, user, choice)
         ask.sent, ask.runner, ask.memory = sent, runner, memory
         return ask
     return build

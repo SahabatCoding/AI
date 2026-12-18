@@ -10,6 +10,10 @@ from datetime import date, timedelta
 from difflib import SequenceMatcher
 
 from common import StageStop, words
+from lexicon import HELD_STOP, apply_lexicon, unknown_phrases, usable_entries
+
+SUGGEST_STOP = ("Kata '{word}' belum dikenal. Apakah maksudmu salah satu metrik di bawah? "
+                "Pilihanmu hanya berlaku untuk pertanyaan ini.")
 
 MAX_LENGTH = 300
 TYPO_CUTOFF = 0.8
@@ -48,6 +52,19 @@ VERSUS_RE = re.compile(rf"({_PERIOD}) (?:vs|versus|lawan|dengan|(?:dibanding|dib
 PERSON_RE = re.compile(
     r"\b(?P<title>pak|bapak|bu|ibu|sdr|sdri|saudara|saudari|atas nama|a\.n\.?|bernama|nasabah)\s+"
     r"(?P<name>[a-z']+(?:\s+[a-z']+){0,2})", re.IGNORECASE)
+# Pola sensitif tetap. Pola ID khusus perusahaan ada di config.yaml (kamus_bisnis.pola_id).
+FIXED_PATTERNS = {
+    "email": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    "url": r"\bhttps?://|\bwww\.",
+    "telepon": r"(?<!\d)(?:\+?62|0)8\d{7,12}(?!\d)",
+}
+SENSITIVE_STOP = ("Pertanyaan memuat data yang mirip informasi sensitif ({kinds}). Hapus bagian itu, lalu "
+                  "tanyakan angka per cabang, wilayah, atau produk.")
+# Kata perintah grafik yang dibuang sanitizer sebelum cek allowlist; aman dicatat di log.
+LOG_SAFE_WORDS = set(words("grafik graph grafis chart diagram bentuk garis batang kolom tegak mendatar bertumpuk "
+                           "berdampingan pie donat donut lingkaran sebagai pakai grafiknya diagramnya"))
+CAPITAL_STOP = ("Ada kata berhuruf kapital yang belum dikenal, mungkin nama orang atau organisasi. "
+                "Tulis ulang tanpa nama tersebut, atau tulis istilahnya dengan huruf kecil bila itu istilah umum.")
 
 
 @dataclass
@@ -60,6 +77,11 @@ class Sanitized:
     terms_used: list = field(default_factory=list)    # istilah pribadi yang diganti
     definition: str = ""                              # istilah yang ditanyakan artinya; dijawab lokal
     chart: tuple = ()                                 # tipe grafik yang disebut user; LOKAL saja
+    sensitive: list = field(default_factory=list)     # JENIS informasi sensitif yang ditemukan, tanpa nilainya
+    lexicon_used: dict = field(default_factory=dict)  # istilah dari memory -> arti baku
+    unresolved: list = field(default_factory=list)    # istilah baru yang lolos bukti positif; boleh ke LLM
+    held: int = 0                                     # banyaknya istilah yang ditahan (nilainya tidak dicatat)
+    suggested: dict = field(default_factory=dict)     # {kata asing: [id metrik]} calon sinonim lokal
 
 
 def _month_range(year, month):
@@ -98,9 +120,12 @@ def parse_period(match, today):
 
 
 class Sanitizer:
-    def __init__(self, registry, allowlist, dimension_values, today):
+    def __init__(self, registry, allowlist, dimension_values, today, blocked=None, id_patterns=None):
         self.today = today
         self.values = dimension_values
+        self.blocked = blocked or {}  # {nilai huruf kecil: sumber}; dari kamus bisnis, perlakuan blokir
+        patterns = dict(FIXED_PATTERNS) | {p["nama"]: p["regex"] for p in id_patterns or []}
+        self.patterns = {name: re.compile(regex, re.IGNORECASE) for name, regex in patterns.items()}
         self.aliases = allowlist["singkatan"]
         self.unsupported = set(words(allowlist["belum_didukung"]))
         self.common = set(words(allowlist["umum"]))
@@ -111,6 +136,8 @@ class Sanitizer:
         self.allowed = (self.common | set(words(allowlist["istilah_bisnis"]))
                         | set(words(" ".join(terms)))) - self.unsupported
         value_words = words(" ".join(v for values in dimension_values.values() for v in values))
+        self.value_words = set(value_words)
+        self.months = set(MONTHS)
         self.vocabulary = self.allowed | set(value_words) | set(MONTHS)
         self.hints = allowlist["calon_sinonim"]
         self.not_typos = set(words(allowlist["bukan_typo"])) | set(self.hints)
@@ -126,6 +153,53 @@ class Sanitizer:
         best, second = sorted(((SequenceMatcher(None, word, v).ratio(), v)
                                for v in self.targets if len(v) >= 4), reverse=True)[:2]
         return best[1] if best[0] >= TYPO_CUTOFF and best[0] > second[0] else None
+
+    def find_sensitive(self, text):
+        """Jenis informasi sensitif di teks asli: pola tetap, pola ID dari config, nilai kamus berperlakuan
+        blokir (persis dan mirip). Mengembalikan JENIS saja; nilainya tidak pernah disimpan."""
+        kinds = [name for name, pattern in self.patterns.items() if pattern.search(text)]
+        lowered = text.lower()
+        for value, source in self.blocked.items():
+            if re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", lowered):
+                kinds.append(f"kode {source.split('.')[-1]}")
+        long_codes = [v for v in self.blocked if len(v) >= 4]
+        for token in set(re.findall(r"[a-z0-9-]{4,}", lowered)) - self.vocabulary:
+            near = next((v for v in long_codes if SequenceMatcher(None, token, v).ratio() >= TYPO_CUTOFF), None)
+            if near:
+                kinds.append(f"mirip kode {self.blocked[near].split('.')[-1]}")
+        return list(dict.fromkeys(kinds))
+
+    def unknown_capitals(self, text, known=()):
+        """Banyaknya kata berhuruf kapital (bukan di awal kalimat) yang tidak dikenal sistem: kemungkinan nama.
+        Kata yang dikenal, singkatan, dan typo dari istilah resmi tidak dihitung."""
+        count = 0
+        for match in re.finditer(r"[A-Za-z]+", text):
+            word = match[0]
+            before = text[:match.start()].rstrip()
+            if word.islower() or len(word) < 2 or not before or before[-1] in ".?!:":
+                continue
+            low = word.lower()
+            if low in self.vocabulary or low in self.aliases or low in self.unsupported \
+                    or low in self.not_typos or low in known or self._closest(low):
+                continue
+            count += 1
+        return count
+
+    def _has_unknown_words(self, question, known=()):
+        for word in re.findall(r"[a-z]+", question.lower()):
+            if len(word) < 2 or word in self.vocabulary or word in self.aliases or word in self.not_typos \
+                    or word in self.unsupported or word in known or word in LOG_SAFE_WORDS or self._closest(word):
+                continue
+            return True
+        return False
+
+    def looks_sensitive(self, question, known=()):
+        """Untuk log tahap 1: bila True, teks asli tidak dicatat. Kata yang belum dikenal juga dianggap
+        berisiko, karena informasi sensitif yang belum terdaftar tidak bisa dibedakan dari kata biasa."""
+        scratch = Sanitized()
+        self._mask_people(question, scratch)
+        return bool(scratch.placeholders or self.find_sensitive(question) or self.unknown_capitals(question, known)
+                    or self._has_unknown_words(question, known))
 
     def _mask_people(self, text, result):
         def add(kind, value):
@@ -219,7 +293,7 @@ class Sanitizer:
             text = re.sub(rf"(?<![\w{{])(?:{pattern})(?![\w}}])", replace, text)
         return text
 
-    def sanitize(self, question, result=None, terms=None):
+    def sanitize(self, question, result=None, terms=None, lexicon=None, new_terms=None, suggester=None):
         """Isi `result` bertahap, supaya log tetap lengkap walau berhenti di tengah."""
         result = result if result is not None else Sanitized()
         if not question.strip():
@@ -227,6 +301,9 @@ class Sanitizer:
         if len(question) > MAX_LENGTH:
             raise StageStop(f"Pertanyaan terlalu panjang ({len(question)} karakter, maksimal {MAX_LENGTH}). "
                             "Ringkas pertanyaannya.")
+        result.sensitive = self.find_sensitive(question)
+        if result.sensitive:
+            raise StageStop(SENSITIVE_STOP.format(kinds=", ".join(result.sensitive)))
         odd = sorted(set(re.findall(r"[^A-Za-z0-9\s?.,!:()'\"/-]", question)))
         if odd:
             result.rejected = odd
@@ -237,12 +314,18 @@ class Sanitizer:
             result.question = text
             raise StageStop("Pertanyaan tentang orang tertentu (nama atau NIK) tidak didukung. "
                             "Tanyakan angka per cabang, wilayah, atau produk.")
+        known = {w for term in [*(terms or {}), *(lexicon or {})] for w in words(term)}
+        if self.unknown_capitals(text, known):
+            result.sensitive = ["kata kapital tidak dikenal"]
+            raise StageStop(CAPITAL_STOP)
 
         text = re.sub(r"\s+", " ", text.lower()).strip()
         charts = " ".join(match[0] for match in CHART_RE.finditer(text))
         result.chart = next((kinds for pattern, kinds in CHART_KINDS if re.search(pattern, charts)), ())
         text = CHART_RE.sub("", text)
         text = self._replace_terms(text.strip(), terms, result)
+        if lexicon:  # pemetaan istilah dari memory, lalu tetap wajib lolos allowlist di bawah
+            text, result.lexicon_used = apply_lexicon(text, usable_entries(lexicon, self))
         asked = DEFINITION_RE.match(text.rstrip("?.! "))
         if asked:
             result.definition = self._fix_words(asked["after"] or asked["before"], result)
@@ -263,6 +346,21 @@ class Sanitizer:
         if result.rejected:
             unsupported = [t for t in result.rejected if t in self.unsupported]
             unknown = [t for t in result.rejected if t not in self.unsupported]
+            # Calon sinonim lokal lebih dulu dari LLM. Hanya untuk satu kata asing, supaya pilihan user jelas.
+            if suggester is not None and not unsupported and len(unknown) == 1:
+                found = suggester(text, unknown[0])
+                if found:
+                    result.suggested = {unknown[0]: [metric["id"] for metric, _ in found]}
+                    raise StageStop(SUGGEST_STOP.format(word=unknown[0]), "ditolak",
+                                    [metric["nama"] for metric, _ in found])
+            if new_terms is not None and new_terms.enabled and not unsupported:
+                phrases = unknown_phrases(text, self.allowed)
+                if new_terms.review(phrases, len(tokens), self):
+                    result.unresolved, result.rejected = phrases, []
+                    return result
+                # Ditahan. Kata aslinya tidak dicatat: bisa saja informasi sensitif yang belum terdaftar.
+                result.held, result.rejected, result.question = len(unknown), [], ""
+                raise StageStop(HELD_STOP)
             parts = []
             if unsupported:
                 parts.append(f"Belum didukung: {', '.join(unsupported)}.")

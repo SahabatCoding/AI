@@ -454,6 +454,8 @@ function drawReply(m) {
     if (a.grafik && !a.grafik.tipe) fact("grafik", a.grafik.aturan);
     if (a.banding) fact("selisih", "periode yang lebih baru dikurangi yang lebih lama");
     if (Object.keys(a.koreksi ?? {}).length) fact("dibaca sebagai", Object.entries(a.koreksi).map(([from, to]) => `${from} → ${to}`).join(", "));
+    if (a.sinonim_dipilih?.length) fact("dibaca sebagai", a.sinonim_dipilih.map(s => `${s.kata} → ${s.metrik} (pilihanmu, hanya untuk pertanyaan ini sampai disetujui penyetuju)`).join(", "));
+    if (a.istilah?.length) fact("istilah diartikan", a.istilah.map(i => `${i.kata} ? ${i.arti}${i.status === "kandidat" ? " (belum dikonfirmasi)" : ""}`).join(", "));
     if (a.catatan) fact("catatan", a.catatan);
     box.append(facts);
   } else if (a.status === "definisi") {
@@ -485,6 +487,10 @@ function drawReply(m) {
   }
   if (m.salah) actions.append(el("span", "Ditandai salah" + (m.salah.alasan ? ": " + m.salah.alasan : ""), "muted"));
   else if (a.status === "ok") actions.append(action("Jawaban salah", () => askWrong(m), "link"));
+  if (a.status === "ok" && a.istilah?.some(i => i.status === "kandidat") && !m.suaraIstilah) {
+    const vote = suara => api("/api/istilah", {pengguna: $("user").value, aksi: "suara", pesan: m.id, suara}).then(() => { m.suaraIstilah = suara; drawMessages(); });
+    actions.append(action("Arti istilah benar", () => vote("benar"), "link"), action("Arti istilah salah", () => vote("salah"), "link"));
+  }
   box.append(actions);
   return box;
 }
@@ -635,7 +641,34 @@ async function drawGlobal(list) {
     if (p.status !== "ditolak") buttons.append(action(p.status === "disetujui" ? "Cabut" : "Tolak", () => decide(p.id, false), "link"));
     return [p.kunci, metricName(p.metrik), p.asal, p.pengguna, p.persen, p.status + (p.oleh ? ` oleh ${p.oleh}, ${new Date(p.diputuskan * 1000).toLocaleString("id-ID")}` : ""), buttons];
   })) : el("p", "Belum ada usulan.", "muted"), el("h3", "Calon sinonim"), el("p", "Kata yang belum resmi dan dipilih user lewat tombol saran. Pemilik bisnis memutuskan mana yang ditambahkan ke kamus metrik.", "muted"),
-    words.length ? grid(["kata", "dimaksud sebagai", "dipilih", "pengguna"], words.map(w => [w.istilah, metricName(w.metrik), w.dipilih, w.pengguna])) : el("p", "Belum ada.", "muted"));
+    words.length ? grid(["kata", "dimaksud sebagai", "dipilih", "pengguna"], words.map(w => [w.istilah, metricName(w.metrik), w.dipilih, w.pengguna])) : el("p", "Belum ada.", "muted"),
+    ...await drawTerms());
+}
+async function drawTerms() {
+  // Memory istilah hanya untuk penyetuju. Suara benar dari user hanya informasi pendukung, bukan dasar persetujuan.
+  const user = $("user").value, me = info.pengguna.find(u => u.id === user), note = el("p", "", "muted");
+  const nodes = [el("h3", "Memory istilah"), el("p", "Pemetaan istilah hasil LLM. Kandidat hanya dipakai pengusulnya sampai disetujui penyetuju.", "muted")];
+  if (!me?.penyetuju) return [...nodes, el("p", "Hanya penyetuju yang bisa melihat dan memutuskan.", "muted")];
+  const data = await api("/api/istilah?pengguna=" + user);
+  const change = body => api("/api/istilah", {pengguna: user, ...body}).then(() => api("/api/usulan").then(drawGlobal)).catch(e => { note.textContent = e.message; });
+  nodes.push(data.istilah.length ? grid(["istilah", "arti", "jenis", "lingkup", "status", "benar / salah", ""], data.istilah.map(i => {
+    const buttons = el("div", null, "actions");
+    if (i.status !== "terkonfirmasi") buttons.append(action("Setujui", () => change({aksi: "setujui", id: i.id}), "link"));
+    if (i.status !== "nonaktif") buttons.append(action("Nonaktifkan", () => change({aksi: "nonaktifkan", id: i.id}), "link"));
+    buttons.append(action("Koreksi", () => { const arti = prompt("Arti baru (kata yang dikenal sistem):", i.arti); if (arti) change({aksi: "koreksi", id: i.id, arti}); }, "link"));
+    buttons.append(action("Hapus", () => change({aksi: "hapus", id: i.id}), "link"));
+    const hint = i.benar >= data.saran_konfirmasi && !i.salah ? " (didukung user)" : "";
+    return [i.istilah, i.metrik ? metricName(i.metrik) : i.arti, i.jenis, i.lingkup === "bisnis" ? `bisnis: ${i.grup || i.datamart}` : "umum", i.status, `${i.benar} / ${i.salah}${hint}`, buttons];
+  })) : el("p", "Belum ada.", "muted"));
+  nodes.push(el("h3", "Calon sinonim metrik"), el("p", "Dari pilihan user atas saran sistem. Berlaku untuk semua user data mart ini hanya setelah disetujui. Jumlah klik hanya informasi pendukung.", "muted"));
+  nodes.push(data.calon_sinonim.length ? grid(["kata", "metrik", "dipilih", "pengguna", "status", ""], data.calon_sinonim.map(s => {
+    const buttons = el("div", null, "actions");
+    if (s.status !== "terkonfirmasi") buttons.append(action("Setujui", () => change({aksi: "setujui_sinonim", istilah: s.istilah, metrik: s.metrik}), "link"));
+    buttons.append(action("Tolak", () => change({aksi: "tolak_sinonim", istilah: s.istilah, metrik: s.metrik}), "link"));
+    return [s.istilah, metricName(s.metrik), s.dipilih, s.pengguna, s.status, buttons];
+  })) : el("p", "Belum ada.", "muted"));
+  nodes.push(action("Segarkan kamus bisnis (admin)", () => api("/api/kamus/refresh", {pengguna: user}).then(r => { note.textContent = `Kamus ${r.status}, versi ${r.versi}.`; }).catch(e => { note.textContent = e.message; }), "link"), note);
+  return nodes;
 }
 $("openGlobal").onclick = () => api("/api/usulan").then(drawGlobal);
 $("openEval").onclick = async () => {

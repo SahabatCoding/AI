@@ -1,0 +1,72 @@
+# KOSAKATA UMUM DUMMY untuk prototipe.
+# Disusun manual oleh tim prototipe (bukan unduhan, bukan dari sumber eksternal), jadi tidak ada lisensi pihak ketiga.
+# Ganti dengan daftar berlisensi jelas sebelum dipakai di luar pengujian.
+#
+# Arti: kata di sini BOLEH dipertimbangkan untuk dikirim ke LLM sebagai istilah belum dikenal.
+# BUKAN berarti aman: kata tetap diperiksa terhadap kamus bisnis, pola sensitif, kemiripan nilai bisnis,
+# huruf kapital, batas jumlah, dan pemindai kebocoran payload.
+# Jangan menambahkan nama orang, nama organisasi, nama lokasi, kode, atau istilah internal perusahaan.
+# Satu kata per baris, huruf kecil. Baris diawali # diabaikan.
+
+# singkatan dan variasi informal (brp dan jml juga sudah dipetakan lokal lewat allowlist singkatan)
+brp
+jml
+brapa
+berapaan
+gmana
+gimanakah
+tlg
+tolongin
+liat
+lihatin
+kasihtau
+dong
+donk
+yuk
+ya
+
+# instruksi berbahasa Inggris yang sering dipakai user
+group
+by
+breakdown
+show
+display
+list
+total
+sum
+count
+per
+each
+monthly
+yearly
+quarterly
+weekly
+trend
+please
+what
+how
+much
+many
+is
+the
+of
+in
+for
+and
+
+# variasi bahasa Indonesia
+rekap
+rekapan
+rangkum
+rangkuman
+tampil
+tampilin
+jabarkan
+uraikan
+kelompokkan
+dikelompokkan
+pisahkan
+dipisah
+masing
+berapakah
+sekitaran

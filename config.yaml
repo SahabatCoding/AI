@@ -3,19 +3,19 @@ batas_total_detik: 10             # total satu pertanyaan; lewat dari ini dijawa
 log_masking: false                # true = nilai asli disamarkan di log; WAJIB true bila memakai data asli
 
 llm:
-  penyedia: tokenku
-  base_url_env: TOKENKU_BASE_URL  # isi URL-nya di environment variable, minta ke pemilik proyek
-  api_key_env: TOKENKU_API_KEY
-  model: deepseek-v4-1-flash      # pembanding: deepseek-v4-pro
+  penyedia: anoman
+  base_url_env: LLM_BASE_URL  # isi URL-nya di environment variable, minta ke pemilik proyek
+  api_key_env: LLM_API_KEY
+  model: gpt-4o-mini     # pembanding: deepseek-v4-pro
   model_pilihan:                  # pilihan di halaman web, beserta pengali token TokenKu
-    deepseek-v4-1-flash: {pengali_masuk: 1, pengali_keluar: 4}
+    gpt-4o-mini : {pengali_masuk: 1, pengali_keluar: 4}
     deepseek-v4-pro: {pengali_masuk: 5.8, pengali_keluar: 11.6}
   response_format: json_object    # json_schema ditolak penyedia (HTTP 400)
   reasoning_effort: null          # null = tanpa thinking; "low" mengaktifkannya
   temperature: 0                  # 0 = sekonsisten mungkin; null = bawaan penyedia
   max_tokens: 1500
   timeout_detik: 30
-  cadangan_detik: 2.5             # kirim panggilan kedua bila belum ada jawaban; null = mati
+  cadangan_detik: null            # SEMENTARA mati untuk hemat token selama pengujian; 2.5 = kirim panggilan kedua bila belum ada jawaban
 
 biaya:                            # pengali token TokenKu untuk model di atas; ganti bila model diganti
   pengali_masuk: 1
@@ -32,6 +32,54 @@ database:
   path: data/datamart.db
   timeout_detik: 10
   maks_baris: 100
+
+# Data mart yang dilayani dan grup yang boleh memakainya. Dicek sebelum cache dan sebelum sanitizer.
+datamart:
+  nama: pinjaman
+  grup_akses: [manajemen, keuangan, operasional, risiko]
+
+# Identitas BELUM terpercaya: id pengguna dikirim klien, grup dicari di server dari daftar `pengguna`.
+# Hanya untuk lingkungan uji dengan data dummy. Titik penggantian: src/access.py (identify).
+autentikasi:
+  mode: prototipe
+  admin: [squad]                  # id pengguna yang boleh refresh kamus manual dan memutuskan memory
+
+# Kamus bisnis lokal dari database. HANYA tabel/kolom di bawah yang dibaca (dipaksa oleh authorizer SQLite).
+# perlakuan: placeholder = nilai diganti {dimensi_n}; blokir = pertanyaan yang memuatnya ditolak.
+# Isi kamus tidak pernah dikirim ke LLM.
+kamus_bisnis:
+  path: data/kamus.db
+  sinkron_menit: 60               # selang pengecekan sidik data
+  maks_usang_jam: 24              # lebih tua dari ini = kamus usang; istilah baru tidak dikirim ke LLM
+  maks_nilai_per_sumber: 5000
+  sumber:
+    - {tabel: dim_cabang, kolom: nama_cabang,  perlakuan: placeholder, dimensi: cabang}
+    - {tabel: dim_cabang, kolom: wilayah_nama, perlakuan: placeholder, dimensi: wilayah}
+    - {tabel: dim_produk, kolom: nama_produk,  perlakuan: placeholder, dimensi: produk}
+    - {tabel: dim_cabang, kolom: cabang_kode,  perlakuan: blokir}
+    - {tabel: dim_produk, kolom: produk_kode,  perlakuan: blokir}
+  # Pola ID tanpa memuat nilainya. FORMAT DUMMY: format nomor pinjaman, rekening, dan kode internal
+  # yang sebenarnya belum dikonfirmasi. Pola dicocokkan pada teks asli (huruf besar/kecil diabaikan).
+  pola_id:
+    - {nama: nomor_pinjaman, regex: "\\b[a-z]{4,8}-\\d{5,}\\b"}      # dummy: FIKTIF-00012
+    - {nama: rekening, regex: "(?<!\\d)\\d{10,15}(?!\\d)"}          # dummy: 10-15 digit
+    - {nama: kode_internal, regex: "\\b[a-z]\\d{2,}\\b"}             # dummy: C01, P04
+
+# Calon sinonim metrik dari konteks kalimat, LOKAL tanpa LLM (src/synonym.py). Pilihan user hanya berlaku
+# untuk pertanyaan itu; pemetaan baru berlaku setelah disetujui penyetuju (memory istilah, jenis sinonim).
+sinonim_lokal:
+  aktif: true
+  maks_saran: 3
+
+# Istilah belum dikenal yang dikirim ke LLM eksternal. DEFAULT MATI.
+# Jangan diaktifkan di production sebelum ada persetujuan keamanan.
+istilah_baru:
+  aktif: true                     # HANYA boolean true yang mengaktifkan; nilai lain (termasuk teks "aktif") = MATI
+  maks_kata: 3
+  rasio_maks: 0.5                 # bagian kata pertanyaan yang boleh berupa istilah baru (paling banyak separuh)
+  kosakata_umum: data/kosakata_umum.txt
+  kedaluwarsa_hari: 180
+  saran_konfirmasi: 2             # jumlah user yang membenarkan; hanya informasi pendukung untuk penyetuju
 
 data_uji:                         # dibuat dengan data/seed_uji.py; `mini` dari data/seed.py
   seed: 20261216

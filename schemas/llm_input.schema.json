@@ -39,6 +39,14 @@
         }
       }
     },
-    "output_schema": {"type": "object"}
-  }
+    "output_schema": {"type": "object"},
+    "unknown_terms": {
+      "type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z]{2,20}( [a-z]{2,20}){0,2}$"}
+    },
+    "term_rules": {"type": "array", "items": {"type": "string"}},
+    "allowed_words": {"type": "array", "maxItems": 400, "items": {"type": "string", "pattern": "^[a-z]{1,30}$"}},
+    "instructions": {"type": "array", "maxItems": 20, "items": {"type": "string", "pattern": "^[a-z]{1,30}$"}}
+  },
+  "dependentRequired": {"unknown_terms": ["term_rules", "allowed_words", "instructions"]}
 }

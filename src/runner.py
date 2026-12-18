@@ -1,13 +1,19 @@
 """Alur ujung ke ujung, dari pertanyaan sampai tabel hasil (8 tahap)."""
+import json
+import re
 import time
 from datetime import date
 
 import chart
 import clarify
 import derived
+from access import Access
 from cache import AnswerCache, PatternCache
-from common import StageStop, load_config, load_dimension_values, load_registry, load_yaml, words
+from common import StageStop, load_config, load_registry, load_yaml, words
+from dictionary import BusinessDictionary
 from executor import data_range, run_query
+import synonym
+from lexicon import TermPolicy, apply_lexicon
 from llm_adapter import billed, call_llm
 from metric_filter import NO_DEFINITION, FilterResult, MetricFilter
 from payload import PayloadBuilder
@@ -27,14 +33,28 @@ class Runner:
         self.config = config or load_config()
         self.memory = memory  # None = tanpa memory (CLI, evaluasi)
         self.registry = load_registry()
+        self.access = Access(self.config)
+        self.metric_index = {m["id"]: m for m in self.registry["metrik"]}
         allowlist = load_yaml("data/allowlist.yaml")
-        values = load_dimension_values(self.config["database"]["path"], self.registry)
+        # Kamus bisnis lokal (cache + sinkron berkala), bukan baca database tiap pertanyaan.
+        self.dictionary = BusinessDictionary.get(self.config)
+        values = {d["id"]: [] for d in self.registry["dimensi"]} | self.dictionary.dimension_values()
         today = self.today = date.fromisoformat(str(self.config["tanggal_acuan"]))
-        self.sanitizer = Sanitizer(self.registry, allowlist, values, today)
+        self.sanitizer = Sanitizer(self.registry, allowlist, values, today, self.dictionary.blocked(),
+                                   self.config["kamus_bisnis"].get("pola_id"))
         self.filter = MetricFilter(self.registry, allowlist, self.config["filter"]["maks_kandidat"],
                                    self.config["filter"]["rasio_skor"],
                                    self.config["klarifikasi"]["selisih_skor"])
-        self.payload = PayloadBuilder(self.registry, values, self.config["database"]["path"])
+        self.instructions = dict(allowlist.get("instruksi") or {})
+        # Kata yang boleh dipakai LLM sebagai arti: kata umum dan instruksi saja, tanpa nilai bisnis dan tanpa
+        # istilah metrik. SATU himpunan dipakai payload (allowed_words) dan validator, supaya keduanya sama.
+        plain = ((set(words(allowlist["umum"])) | set(self.instructions)) & self.sanitizer.allowed) \
+            - self.sanitizer.value_words - set(self.sanitizer.blocked) - self.sanitizer.unsupported
+        self.plain_words = frozenset(plain)
+        self.payload = PayloadBuilder(self.registry, values, self.config["database"]["path"],
+                                      self.dictionary.all_values(), plain, self.instructions)
+        self.terms_config = self.config.get("istilah_baru") or {}
+        self.mart = (self.config.get("datamart") or {}).get("nama", "")
         self.validator = SpecValidator()
         self.compiler = SqlCompiler(self.registry, self.config["database"]["maks_baris"])
         cache = self.config["cache"]
@@ -66,11 +86,19 @@ class Runner:
             return self.config["batas_total_detik"] - (time.perf_counter() - start)
 
         with trace.stage(1) as log:
-            log.update({"pertanyaan asli": question, "pengguna": user, "grup user": group,
+            # Teks yang tampak memuat informasi sensitif tidak dicatat sama sekali, bahkan di log lokal.
+            shown = "[tidak dicatat: memuat kata belum dikenal atau kemungkinan informasi sensitif]" \
+                if self.sanitizer.looks_sensitive(question) else question
+            log.update({"pertanyaan asli": shown, "pengguna": user, "grup user": group,
                         "catatan": "teks asli hanya ada di laptop ini, tidak dikirim ke LLM"})
+            self.access.authorize(user, group)  # sebelum cache dan sebelum sanitizer
+            log["akses"] = "lolos: pengguna, grup, dan data mart"
 
         cache_key = (user, group, " ".join(question.lower().split()), choice and choice["pilihan"])
         answer = self.answers.get(cache_key)
+        if answer and not self.access.recheck_answer(answer, group, self.metric_index):
+            self.answers.drop(cache_key)  # hak akses atau status metrik berubah sejak jawaban disimpan
+            answer = None
         if answer:
             trace.skip_before(8, "pertanyaan sama baru saja dijawab, hasil diambil dari cache")
             with trace.stage(8) as log:
@@ -79,20 +107,49 @@ class Runner:
 
         clean = Sanitized()
         with trace.stage(2) as log:
-            terms = (self.memory.terms(user) if self.memory else {}) | self._accepted_hint(question, choice, user)
+            personal = self.memory.terms(user) if self.memory else {}
+            # 1a: hanya pemetaan yang sudah disetujui penyetuju (termasuk sinonim metrik).
+            lexicon = self.memory.lexicon(user, group, self.mart, self.terms_config.get("kedaluwarsa_hari", 180)) \
+                if self.memory else {}
+            # Pilihan user atas saran sinonim: hanya berlaku untuk pertanyaan ini, tidak disimpan sebagai pemetaan.
+            accepted = self._accepted_hint(question, choice, user, group, personal, lexicon)
+            terms = personal | accepted
+            policy = TermPolicy(self.terms_config, stale=self.dictionary.stale())
+            suggester = self._suggester(group)
             try:
-                self.sanitizer.sanitize(question, clean, terms)
+                self.sanitizer.sanitize(question, clean, terms, lexicon, policy, suggester)
             except StageStop as stop:
-                stop.alternatives = stop.alternatives or self._hints(clean.rejected, group)
+                # Satu kata asing sudah diputuskan pencari lokal (dengan konteks kalimat); daftar lama tanpa
+                # konteks hanya untuk beberapa kata asing sekaligus, atau bila pencari lokal dimatikan.
+                if not stop.alternatives and not (suggester and len(clean.rejected) == 1):
+                    stop.alternatives = self._hints(clean.rejected, group)
                 raise
             finally:
                 log.update({"pertanyaan berplaceholder": clean.question,
                             "peta placeholder (lokal, TIDAK dikirim)": dict(clean.placeholders),
-                            "typo dikoreksi": clean.corrections, "kata ditolak": clean.rejected})
+                            "typo dikoreksi": clean.corrections, "kata ditolak": clean.rejected,
+                            "kamus bisnis": self.dictionary.info()})
+                if clean.sensitive:
+                    log["informasi sensitif (jenis saja)"] = clean.sensitive
+                if clean.lexicon_used:
+                    log["istilah dari memory"] = dict(clean.lexicon_used)
+                if clean.unresolved:
+                    log["istilah baru (lolos bukti positif, dikirim ke LLM)"] = list(clean.unresolved)
+                if clean.held:
+                    log["istilah ditahan (nilainya tidak dicatat)"] = clean.held
+                if clean.suggested:
+                    log["calon sinonim (lokal, menunggu pilihan user)"] = dict(clean.suggested)
+                if accepted:
+                    log["sinonim dipilih user (hanya untuk pertanyaan ini)"] = dict(accepted)
+                log["istilah baru ke LLM"] = "aktif" if policy.enabled else \
+                    "mati (nilai istilah_baru.aktif bukan boolean true)" if policy.invalid else \
+                    "mati (kamus usang)" if policy.stale and self.terms_config.get("aktif") is True else "mati"
                 if clean.terms_used:
                     log["istilah pribadi diganti"] = list(clean.terms_used)
         if clean.terms_used and self.memory:
             self.memory.count_terms(user, clean.terms_used)
+        if clean.lexicon_used and self.memory:
+            self.memory.count_lexicon(clean.lexicon_used, group, self.mart)
         if clean.definition:
             return self._define(clean, trace, group, choice)
 
@@ -130,8 +187,9 @@ class Runner:
         pattern_key, tokens, original = None, (0, 0), clean.question
         clean.question = self.filter.canonical(clean.question, found)
         # Pola lama tersimpan sebelum sinonim disamakan, jadi bentuk aslinya juga dicari.
-        saved = self.memory and (self.memory.find(user, clean.question, group)
-                                 or self.memory.find(user, original, group))
+        # Pertanyaan yang masih memuat istilah baru tidak pernah dijawab dari memory spec.
+        saved = self.memory and not clean.unresolved and (self.memory.find(user, clean.question, group)
+                                                          or self.memory.find(user, original, group))
         if saved:
             raw, source = saved
             trace.skip_before(6, f"sumber: {source}, LLM tidak dipanggil")
@@ -157,10 +215,18 @@ class Runner:
                     tokens = billed(log)
                     log["rumus biaya"] = self._cost_formula(*tokens)
 
-        checks = []
+        checks, mapped = [], {}
+        sent_terms = list(clean.unresolved) if source != "memory personal" and source != "memory global" else []
         with trace.stage(6) as log:
             try:
-                spec = self.validator.validate(raw, found, clean.placeholders, checks)
+                terms = {"sent": sent_terms, "sanitizer": self.sanitizer, "instructions": self.instructions,
+                         "allowed": self.plain_words} if sent_terms else None
+                spec = self.validator.validate(raw, found, clean.placeholders, checks, terms)
+                mapped = spec.pop("istilah", None) or {}
+                if mapped:
+                    log["pemetaan istilah (lolos validasi)"] = {k: {"arti": a, "jenis": j} for k, (a, j) in mapped.items()}
+                    found = self._normalize(clean, mapped, found, group, bonus, spec, checks)
+                    log["pertanyaan setelah normalisasi"] = clean.question
                 log["query spec"] = spec
             finally:
                 log["cek yang lolos"] = ", ".join(checks)
@@ -204,7 +270,15 @@ class Runner:
                      "Top N": graph.get("top_n", "tidak dipakai")})
         note = " ".join([note, *graph["catatan"]]).strip()
 
-        if self.memory:
+        # Istilah yang belum dikonfirmasi penyetuju: query berhasil BUKAN bukti interpretasinya benar.
+        lexicon_status = self.memory.statuses(clean.lexicon_used, user, group, self.mart) \
+            if self.memory and clean.lexicon_used else {}
+        unconfirmed = bool(mapped) or "kandidat" in lexicon_status.values()
+        if self.memory and mapped:
+            for term, (meaning, kind) in mapped.items():
+                # Arti dari LLM hanya kata umum (allowed_words), jadi lingkupnya selalu umum.
+                self.memory.add_candidate(term, meaning, kind, "umum", user, group, self.mart, self.dictionary.version)
+        if self.memory and not unconfirmed:
             origin = "llm_ok" if not choice else \
                 "alternatif_diklik" if choice["sumber"] == "alternatif_diklik" else "klarifikasi"
             self.memory.save(user, clean.question, spec, origin)
@@ -215,7 +289,7 @@ class Runner:
         position = columns.index("posisi_tanggal") if "posisi_tanggal" in columns else None
         dates = [] if position is None else sorted({row[position] for row in rows if row[position]})
         answer = {"status": "ok", "pesan": self._title(metric, clean.placeholders, dates), "alternatif": [],
-                  "metrik": metric["id"], "periode": self._periods(clean.placeholders),
+                  "metrik": metric["id"], "versi_metrik": metric["versi"], "periode": self._periods(clean.placeholders),
                   "posisi_data": [clarify.show_date(d) for d in dates], "sumber": source,
                   "definisi": metric["cara_hitung"] if metric.get("tampilkan_definisi") else "",
                   "kebiasaan": remembered["label"] if remembered else "",
@@ -224,9 +298,32 @@ class Runner:
                   "catatan": note, "spec": spec, "tabel": table, "grafik": graph,
                   "banding": compared, "total": derived.total(table, spec["time_grain"], additive, truncated),
                   "koreksi": clean.corrections,
+                  "istilah": [{"kata": k, "arti": a, "status": "kandidat"} for k, (a, _) in mapped.items()]
+                  + [{"kata": k, "arti": a, "status": lexicon_status.get(k, "terkonfirmasi")}
+                     for k, a in clean.lexicon_used.items()],
                   "nilai": [row[value] for row in rows]}
+        answer["kunci"]["istilah"] = [*mapped, *clean.lexicon_used]
+        if accepted:  # tombol "jawaban salah" menghapus klik ini dari bukti calon sinonim
+            answer["kunci"]["sinonim"] = [[word, choice["pilihan"]] for word in accepted]
+            chosen = self.filter.metric(choice["pilihan"])["nama"]
+            answer["sinonim_dipilih"] = [{"kata": word, "metrik": chosen} for word in accepted]
         self.answers.put(cache_key, answer)
         return answer
+
+    def _normalize(self, clean, mapped, found, group, bonus, spec, checks):
+        """Terapkan pemetaan LLM, lalu ulangi allowlist, filter metrik, dan validasi spec dengan hasilnya."""
+        question, _ = apply_lexicon(clean.question, {k: a for k, (a, _) in mapped.items()})
+        tokens = re.findall(r"[a-z]+|\d+", re.sub(r"\{[a-z]+_\d+\}", " ", question))
+        if any(t not in self.sanitizer.allowed for t in tokens):
+            raise StageStop("Balasan AI ditolak: pertanyaan setelah normalisasi masih memuat kata di luar "
+                            "allowlist. Coba tulis ulang pertanyaannya.", "spec_tidak_valid")
+        checks.append("allowlist setelah normalisasi")
+        clean.question = question
+        again = FilterResult()
+        self.filter.filter(question, group, again, bonus)  # hak akses dan status metrik diperiksa ulang
+        self.validator.validate(json.dumps(spec), again, clean.placeholders)
+        checks.append("filter dan validasi ulang setelah normalisasi")
+        return again
 
     def _hints(self, rejected, group):
         """Saran metrik untuk kata yang belum resmi. Hanya bila SEMUA kata yang ditolak ada di daftar calon."""
@@ -237,11 +334,39 @@ class Runner:
         metrics = [self.filter.metric(key) for key in ids]
         return [m["nama"] for m in metrics if m["status"] == "tervalidasi" and group in m["grup_akses"]][:3]
 
-    def _accepted_hint(self, question, choice, user):
-        """Kata belum resmi yang baru saja dikonfirmasi user lewat tombol saran -> istilah resminya."""
+    def _suggester(self, group):
+        """Pencari calon sinonim lokal (1b + 1c) untuk sanitizer, atau None bila dimatikan di config."""
+        settings = self.config.get("sinonim_lokal") or {}
+        if settings.get("aktif", True) is not True:  # hanya boolean true yang mengaktifkan
+            return None
+        limit = settings.get("maks_saran", 3)
+
+        def find(text, word):
+            if not synonym.eligible(word, self.sanitizer):
+                return []
+            return synonym.suggest(text, word, self.filter, group, self.sanitizer.hints, limit)
+        return find
+
+    def _accepted_hint(self, question, choice, user, group, personal, lexicon):
+        """Kata belum resmi yang baru saja dikonfirmasi user lewat tombol saran -> istilah resmi metriknya.
+
+        Pilihan diperiksa ulang di server: metriknya harus ada di saran untuk kalimat ini (dihitung ulang
+        dengan aturan yang sama) dan dalam hak grup. Hasilnya hanya berlaku untuk pertanyaan ini; kliknya
+        dicatat sebagai bukti untuk penyetuju, bukan sebagai pemetaan yang berlaku.
+        """
         if not choice or choice["sumber"] != "alternatif_diklik" or choice["jenis"] != "metrik":
             return {}
-        accepted = [w for w in words(question) if choice["pilihan"] in self.sanitizer.hints.get(w, [])]
+        if choice["pilihan"] not in {m["id"] for m in self.filter.visible(group)}:
+            return {}
+        scratch = Sanitized()
+        try:
+            self.sanitizer.sanitize(question, scratch, personal, lexicon, None, self._suggester(group))
+        except StageStop:
+            pass
+        accepted = [w for w, ids in scratch.suggested.items() if choice["pilihan"] in ids]
+        if not accepted:  # beberapa kata asing sekaligus: hanya lewat daftar calon_sinonim
+            accepted = [w for w in words(question) if choice["pilihan"] in self.sanitizer.hints.get(w, [])]
+        accepted = [w for w in dict.fromkeys(accepted) if synonym.eligible(w, self.sanitizer)]
         if self.memory:
             for word in accepted:
                 self.memory.count_synonym(user, word, choice["pilihan"])

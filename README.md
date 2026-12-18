@@ -146,6 +146,60 @@ Apakah maksudmu: Rata-rata Hari Tunggakan, Jumlah Pinjaman Aktif, Outstanding Pi
 - Satu pertanyaan = satu metrik. Bila menyebut dua, user diminta memilih.
 - Cabang tanpa pinjaman aktif tidak muncul di rincian per cabang.
 
+## Keamanan, kamus bisnis, dan memory istilah (v3)
+
+**Hanya untuk lingkungan uji dengan data dummy.** Identitas pengguna dikirim klien dan belum diautentikasi.
+Grup selalu diambil dari daftar `pengguna` di `config.yaml`, tidak pernah dari klien (`src/access.py`).
+
+- **Gerbang akses** (tahap 1, sebelum cache): pengguna terdaftar, grup sesuai, grup ada di `datamart.grup_akses`.
+  Hit cache jawaban diperiksa ulang: metrik masih tervalidasi, versinya sama, dan grup masih berhak.
+- **Kamus bisnis** (`src/dictionary.py`): hanya tabel/kolom di `kamus_bisnis.sumber` yang dibaca, dipaksa
+  authorizer SQLite pada koneksi read-only. Snapshot disimpan di `data/kamus.db` dan dicek ulang tiap
+  `sinkron_menit`. Refresh manual hanya oleh admin (`autentikasi.admin`). Sinkron gagal atau kamus lebih tua dari
+  `maks_usang_jam` tidak melonggarkan apa pun; istilah baru justru tidak dikirim ke LLM.
+- **Deteksi sensitif** (tahap 2): email, URL, telepon, pola ID dari `kamus_bisnis.pola_id` (format DUMMY),
+  nilai berperlakuan `blokir` (persis dan mirip), nama setelah gelar, NIK, dan kata berhuruf kapital yang tidak
+  dikenal. Semua ditolak; log hanya mencatat jenisnya. Teks asli tidak dicatat di log tahap 1 bila memuat kata
+  yang belum dikenal.
+- **Istilah baru ke LLM** (`istilah_baru.aktif`, **default false**). Bila aktif, kata di luar allowlist hanya
+  dikirim bila semuanya ada di `data/kosakata_umum.txt` (dummy), tidak mirip nilai bisnis atau kode, paling
+  banyak `maks_kata`, dan paling banyak `rasio_maks` dari pertanyaan. Selain itu ditahan tanpa mencatat katanya.
+  Jangan diaktifkan di production sebelum ada persetujuan keamanan.
+- **Validasi pemetaan LLM**: istilah harus yang dikirim, arti hanya kata allowlist (bukan `belum_didukung`,
+  bukan nilai bisnis), instruksi harus cocok dengan query spec. Setelah itu pertanyaan dinormalisasi, lalu
+  allowlist, filter metrik (hak akses), dan validasi spec diulang. Istilah yang tidak dipahami = status `clarify`,
+  user diminta menulis ulang.
+- **Memory istilah** (`memory_istilah` di `data/memory.db`): pemetaan baru disimpan sebagai `kandidat` dan hanya
+  dipakai pengusulnya. Menjadi global (`terkonfirmasi`) hanya lewat penyetuju; suara "benar" dari user hanya
+  informasi pendukung. Lingkup `umum` berlaku lintas divisi, lingkup `bisnis` hanya untuk data mart dan grup
+  yang sama. Spec dari pertanyaan berisi istilah kandidat tidak disimpan ke memory personal.
+  Koreksi, nonaktifkan, dan hapus lewat dialog persetujuan global (penyetuju).
+- Singkatan seperti `brp` dan `jml` tetap ditangani lokal oleh `singkatan` di `data/allowlist.yaml`.
+- Arti dari LLM hanya boleh memakai `allowed_words` yang dikirim di payload (kata umum dan instruksi, tanpa
+  istilah metrik). Validator memakai himpunan yang sama. Kandidat dari LLM tidak dipakai ulang siapa pun
+  sebelum disetujui penyetuju.
+
+### Calon sinonim metrik (lokal, tanpa LLM)
+
+Kata yang belum dikenal (contoh: "hutang") tidak perlu ditambahkan manual ke `metric_registry.yaml`.
+
+1. **Memory istilah yang sudah disetujui** dipakai lebih dulu. Artinya selalu sinonim resmi metrik saat ini,
+   dan hanya berlaku bila metriknya masih tervalidasi, versinya sama, dan grup user berhak.
+2. **Konteks kalimat** (`src/synonym.py`): kata asing dianggap pengganti satu kata di nama/sinonim metrik.
+   "**sisa** hutang" → Outstanding Pinjaman (sisa pinjaman), "hutang **aktif**" → Jumlah Pinjaman Aktif,
+   "**rata-rata** hutang" → dua pilihan. Kata pendamping harus khas (kata "pinjaman" saja tidak cukup).
+   Seluruh kalimat lalu diperiksa ulang oleh filter metrik: metrik draf, di luar hak grup, atau yang sudah
+   disebut utuh tidak disarankan.
+3. **`calon_sinonim`** di `allowlist.yaml` tetap dipakai bila ada, tetapi tidak wajib dirawat, dan tetap
+   diperiksa terhadap seluruh kalimat.
+4. User memilih metrik dari tombol saran. Pilihan **hanya berlaku untuk pertanyaan itu** dan dicatat sebagai
+   bukti. Pilihan diperiksa ulang di server. "Jawaban salah" menghapus bukti itu.
+5. Penyetuju menyetujui atau menolak di dialog persetujuan global (bagian "Calon sinonim metrik"). Setelah
+   disetujui, kata itu dipakai untuk semua user data mart yang berhak atas metriknya. Satu kata = satu metrik.
+
+Hanya untuk satu kata asing per pertanyaan. Kata yang sama atau mirip nilai master data (mis. "gadaian" mirip
+produk "Gadai ...") tidak disarankan. Matikan lewat `sinonim_lokal.aktif: false`.
+
 ## Kecepatan dan cache (`config.yaml`)
 
 | Pengaturan | Fungsi |

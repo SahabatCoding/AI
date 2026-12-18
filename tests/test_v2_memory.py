@@ -29,6 +29,8 @@ class World:
         def llm(payload, cfg, meta=None):
             self.sent.append(payload)
             return json.dumps(self.reply)
+        # Gerbang akses hanya mengenal pengguna terdaftar; daftarkan pengguna uji dengan grupnya.
+        self.config["pengguna"] = [u for u in self.config["pengguna"] if u["id"] != user] + [{"id": user, "grup": group}]
         runner = Runner(self.config, llm=llm, memory=self.memory if memory else None)
         self.trace = Trace("silent", audit_path=self.path / "audit.db")
         return runner.run(question, self.trace, group, user, choice)

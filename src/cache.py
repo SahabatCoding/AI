@@ -20,6 +20,9 @@ class AnswerCache:
         saved = self.items.get(key)
         return saved[1] if saved and time.monotonic() - saved[0] < self.seconds else None
 
+    def drop(self, key):
+        self.items.pop(key, None)
+
     def put(self, key, answer):
         self.items[key] = (time.monotonic(), answer)
 

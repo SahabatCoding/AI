@@ -79,6 +79,23 @@ class MetricFilter:
     def metric(self, metric_id):
         return next(m for m in self.metrics if m["id"] == metric_id)
 
+    def foreign(self, metric, tokens):
+        """Kata nama metrik LAIN di token yang bukan milik metrik ini (mis. 'aktif' untuk outstanding)."""
+        return (set(tokens) & set().union(*self.name_words.values())) - self.name_words[metric["id"]]
+
+    def named(self, metric, tokens):
+        """True bila salah satu nama/sinonim metrik ini muncul utuh di token."""
+        return bool(self._matched_phrase(metric, tokens))
+
+    def visible(self, group):
+        """Metrik yang boleh dipakai grup ini: tervalidasi dan dalam hak akses."""
+        return [m for m in self.metrics if m["status"] == "tervalidasi" and group in m["grup_akses"]]
+
+    def context_weight(self, context):
+        """Seberapa khas kata-kata ini untuk nama metrik: kata yang dipakai satu metrik bernilai 1,
+        dipakai dua metrik 0,5, dst. Kata umum (mis. 'pinjaman' di banyak metrik) bernilai kecil."""
+        return sum(1 / self.name_frequency[w] for w in set(context) if self.name_frequency.get(w))
+
     def canonical(self, question, found):
         """Samakan sinonim: "sisa pinjaman per cabang" -> "outstanding per cabang", supaya memory dan cache sama.
 

@@ -1,5 +1,6 @@
 # Kata yang boleh lewat sanitizer, selain istilah kamus metrik dan nama dimensi.
-# Semua kata lain DITOLAK (fail-closed).
+# Semua kata lain DITOLAK (fail-closed), kecuali bila config `istilah_baru.aktif: true` dan kata itu lolos
+# bukti positif (src/lexicon.py). Pemetaan dari memory istilah tetap harus menghasilkan kata di daftar ini.
 
 umum: >-
   berapa berapakah apa apakah tolong mohon coba minta tampilkan lihat lihatkan tunjukkan kasih beri berikan
@@ -24,6 +25,11 @@ belum_didukung: >-
   bukan selain kecuali paling tanpa tidak tertinggi terendah terbesar terkecil terbanyak tersedikit top ranking
   peringkat urutkan persen persentase pertumbuhan kenaikan penurunan naik turun selisih proyeksi prediksi
   target lebih kurang minimal maksimal harian sampai hingga antara sebelum sesudah sejak mulai
+
+# Arti baku yang boleh dipakai pemetaan istilah berjenis instruksi (memory istilah / LLM).
+# Nilai = syarat pada query spec: rincian = group_by atau time_grain wajib terisi; minggu/bulan/... = time_grain itu.
+instruksi: {per: rincian, dirinci: rincian, rincian: rincian, menurut: rincian, berdasarkan: rincian,
+  mingguan: minggu, bulanan: bulan, kuartalan: kuartal, tahunan: tahun}
 
 singkatan: {brp: berapa, brapa: berapa, jml: jumlah, jmlh: jumlah, tot: total, cab: cabang, cbg: cabang,
   bln: bulan, thn: tahun, th: tahun, mgg: minggu, yg: yang, utk: untuk, dgn: dengan, rata2: rata-rata,

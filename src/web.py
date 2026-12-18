@@ -16,7 +16,10 @@ from urllib.parse import parse_qs, urlsplit
 
 from cache import PatternCache
 from chat_store import ChatStore, export_markdown
+import synonym
+from access import Access
 from common import ROOT, StageStop, load_config, load_registry
+from dictionary import BusinessDictionary
 from llm_adapter import billed, call_llm
 from memory import Memory
 from runner import Runner
@@ -275,6 +278,11 @@ class App:
             for key in {keys["memory"], keys.get("memory_lama", keys["memory"])}:
                 memory.deactivate(user, key, "salah")
             memory.forget_choice(user, keys["pilihan"])
+            for word, metric_id in keys.get("sinonim") or []:  # klik saran sinonim tidak lagi jadi bukti
+                memory.forget_synonym(user, word, metric_id)
+            if keys.get("istilah"):  # istilah kandidat yang dipakai jawaban ini ikut ditandai salah
+                config = load_config()
+                memory.vote(user, keys["istilah"], "salah", self.user(user)["grup"], config["datamart"]["nama"])
             if keys["pola"]:  # tanpa ini, jawaban keliru yang sama muncul lagi dari cache
                 config = load_config()["cache"]
                 PatternCache(config["pola_path"], config["pola_hari"]).delete(keys["pola"])
@@ -299,6 +307,61 @@ class App:
             raise ValueError("Aksi tidak dikenal.")
         return memory.listing(user)
 
+    def terms(self, query):
+        """Daftar memory istilah. Hanya penyetuju (isi berupa kata umum dan id pengusul, tanpa nilai data)."""
+        user = self.user(query.get("pengguna"))
+        if not user.get("penyetuju"):
+            raise ValueError("Hanya penyetuju yang boleh melihat daftar memory istilah.")
+        memory = self.memory()
+        return {"istilah": memory.lexicon_listing(), "calon_sinonim": memory.synonyms(with_status=True),
+                "saran_konfirmasi": load_config()["istilah_baru"]["saran_konfirmasi"]}
+
+    def change_term(self, data):
+        """User: suara benar/salah untuk istilah di jawabannya. Penyetuju: setujui, nonaktifkan, koreksi, hapus."""
+        config, user, memory = load_config(), self.user(data.get("pengguna")), self.memory()
+        action = data.get("aksi")
+        if action == "suara":
+            message = self.store.message(data.get("pesan"))
+            if self.store.session(message["session_id"])["user_id"] != user["id"]:
+                raise ValueError("Hanya pemilik pertanyaan yang boleh menilai istilahnya.")
+            terms = (message["jawaban"].get("kunci") or {}).get("istilah") or []
+            if not terms:
+                raise ValueError("Jawaban ini tidak memakai istilah dari memory.")
+            memory.vote(user["id"], terms, data.get("suara"), user["grup"], config["datamart"]["nama"])
+            return {"ok": True}
+        if not user.get("penyetuju"):
+            raise ValueError("Hanya penyetuju yang boleh mengubah memory istilah.")
+        if action in ("setujui_sinonim", "tolak_sinonim"):
+            term, metric_id = data.get("istilah"), data.get("metrik")
+            if not isinstance(term, str) or not isinstance(metric_id, str):
+                raise ValueError("Istilah dan metrik wajib diisi.")
+            if action == "tolak_sinonim":
+                memory.reject_synonym(term, metric_id)
+            else:
+                sanitizer = Runner(config).sanitizer
+                memory.approve_synonym(term, metric_id, user["id"], config["datamart"]["nama"],
+                                       lambda word: synonym.eligible(word, sanitizer))
+            return self.terms({"pengguna": user["id"]})
+        entry = data.get("id")
+        if not isinstance(entry, int) or isinstance(entry, bool):
+            raise ValueError("Id istilah tidak sah.")
+        if action == "koreksi":
+            memory.correct_term(entry, data.get("arti", ""), user["id"], Runner(config).sanitizer.allowed)
+        elif action == "hapus":
+            memory.delete_term(entry)
+        else:
+            memory.decide_term(entry, action, user["id"])
+        return self.terms({"pengguna": user["id"]})
+
+    def refresh_dictionary(self, data):
+        """Refresh kamus bisnis manual. Hanya admin (config autentikasi.admin)."""
+        config = load_config()
+        user = self.user(data.get("pengguna"))
+        try:
+            return BusinessDictionary.get(config).refresh(user["id"], Access(config))
+        except PermissionError as error:
+            raise ValueError(str(error)) from error
+
     def decide(self, data):
         user = self.user(data.get("pengguna"))
         if not user.get("penyetuju"):
@@ -309,11 +372,12 @@ class App:
 
 GET = {"/api/info": App.info, "/api/sesi": App.sessions, "/api/sesi/isi": App.session, "/api/log": App.log,
        "/api/progres": App.progress, "/api/memory": App.memory_list, "/api/usulan": App.proposals, "/api/sinonim": App.synonyms,
-       "/api/uji": App.summary}
+       "/api/uji": App.summary, "/api/istilah": App.terms}
 POST = {"/api/sesi/buat": App.create_session, "/api/sesi/ubah": App.change_session,
         "/api/sesi/hapus": App.delete_session, "/api/tanya": App.ask, "/api/pilih": App.choose,
         "/api/waktu": App.browser_time, "/api/salah": App.mark_wrong, "/api/cache/hapus": App.clear_cache,
-        "/api/memory": App.change_memory, "/api/usulan": App.decide}
+        "/api/memory": App.change_memory, "/api/usulan": App.decide, "/api/istilah": App.change_term,
+        "/api/kamus/refresh": App.refresh_dictionary}
 
 
 class Handler(BaseHTTPRequestHandler):
